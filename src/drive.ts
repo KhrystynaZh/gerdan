@@ -34,9 +34,10 @@ export interface DriveHooks {
   onStatus(status: DriveStatus): void;
 }
 
-interface Account {
+export interface Account {
   email?: string;
   name?: string;
+  photo?: string;
   fileId?: string;
   lastSync?: number;
 }
@@ -147,9 +148,13 @@ export class DriveSync {
     this.setStatus('connecting');
     try {
       await this.requestToken();
-      if (!this.account?.email) {
-        const about = await this.api<{ user?: { emailAddress?: string; displayName?: string } }>(`${API}/about?fields=user(emailAddress,displayName)`);
-        this.account = { ...this.account, email: about.user?.emailAddress, name: about.user?.displayName };
+      // ім'я та аватарка для кнопки акаунта; якщо не вийшло, а акаунт уже відомий — не страшно
+      try {
+        type About = { user?: { emailAddress?: string; displayName?: string; photoLink?: string } };
+        const { user } = await this.api<About>(`${API}/about?fields=user(emailAddress,displayName,photoLink)`);
+        this.account = { ...this.account, email: user?.emailAddress, name: user?.displayName, photo: user?.photoLink };
+      } catch (err) {
+        if (!this.account?.email) throw err;
       }
       this.account ??= {};
       this.saveAccount();

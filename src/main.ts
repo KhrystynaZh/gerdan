@@ -1171,11 +1171,13 @@ function applySynced(doc: SyncDoc): void {
 }
 
 const timeOf = (t?: number) => (t ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '');
+const INVITE_KEY = 'gerdan:invite-hidden';
 
+/** Короткий підпис для індикатора в редакторі. */
 function driveLabel(s: DriveStatus): string {
   switch (s) {
     case 'off': return 'Google Диск';
-    case 'connecting': return 'Підключення…';
+    case 'connecting': return 'Вхід…';
     case 'syncing': return 'Синхронізація…';
     case 'synced': return `Диск · ${timeOf(drive.account?.lastSync)}`;
     case 'needs-auth': return 'Увійти знову';
@@ -1184,57 +1186,144 @@ function driveLabel(s: DriveStatus): string {
   }
 }
 
+/** Докладний стан для меню акаунта. */
+function driveStatusText(s: DriveStatus): string {
+  switch (s) {
+    case 'off': return '';
+    case 'connecting': return 'Вхід…';
+    case 'syncing': return 'Синхронізація…';
+    case 'synced': return `Синхронізовано о ${timeOf(drive.account?.lastSync)}`;
+    case 'needs-auth': return 'Сеанс Google завершився. Увійдіть знову, щоб продовжити синхронізацію. Зміни поки зберігаються в цьому браузері.';
+    case 'offline': return 'Немає інтернету. Синхронізація продовжиться, щойно з\'явиться мережа.';
+    case 'error': return 'Не вдалося синхронізувати. Спробуйте ще раз.';
+  }
+}
+
+const driveIcon = (s: DriveStatus) => (s === 'error' || s === 'offline' || s === 'needs-auth' ? 'i-cloud-off' : s === 'syncing' || s === 'connecting' ? 'i-sync' : 'i-cloud-done');
+
+function fillAvatar(el: HTMLElement): void {
+  const acc = drive.account;
+  const letter = (acc?.name || acc?.email || 'G').trim().charAt(0).toUpperCase();
+  el.textContent = letter;
+  if (!acc?.photo) return;
+  const img = document.createElement('img');
+  img.alt = '';
+  img.referrerPolicy = 'no-referrer';
+  img.src = acc.photo;
+  img.onload = () => el.replaceChildren(img);
+}
+
 function renderDrive(s: DriveStatus = drive.status): void {
-  const text = driveLabel(s);
-  const ic = s === 'off' ? 'i-cloud' : s === 'error' || s === 'offline' || s === 'needs-auth' ? 'i-cloud-off' : 'i-cloud-done';
+  const signedIn = drive.connected;
+  const acc = drive.account;
+
+  // індикатор у редакторі
   for (const el of $$('[data-drive]')) {
     el.dataset.state = s;
-    el.querySelector('use')!.setAttribute('href', '#' + ic);
-    el.querySelector('span')!.textContent = text;
-    el.title = s === 'needs-auth' ? 'Сеанс Google завершився — натисніть, щоб продовжити синхронізацію' : 'Синхронізація з Google Диском';
+    el.querySelector('use')!.setAttribute('href', '#' + driveIcon(s));
+    el.querySelector('span')!.textContent = driveLabel(s);
+    el.title = s === 'needs-auth' ? 'Сеанс Google завершився — натисніть, щоб увійти знову' : 'Синхронізація з Google Диском';
   }
-  $('#drive-state').hidden = s === 'off';
-  $('#storage-note').textContent = drive.connected
-    ? `Схеми й палітра синхронізуються з Google Диском (${drive.account?.email ?? 'ваш акаунт'}): папка «Gerdan». Відкрийте Gerdan на іншому пристрої й підключіть той самий акаунт.`
-    : 'Схеми зберігаються в цьому браузері. Підключіть Google Диск, щоб мати їх і на планшеті, і на комп\'ютері.';
+  $('#drive-state').hidden = !signedIn;
+
+  // кнопка входу / акаунт у галереї
+  $$('.topbar [data-signin]').forEach((b) => (b.hidden = signedIn));
+  const chip = $('#account-chip');
+  chip.hidden = !signedIn;
+  chip.dataset.state = s;
+  chip.querySelector('.sync-badge use')!.setAttribute('href', '#' + driveIcon(s));
+  if (signedIn) {
+    const name = acc?.name || acc?.email || 'Акаунт Google';
+    chip.title = `${name}${acc?.email && acc.name ? ` (${acc.email})` : ''} · ${driveStatusText(s)}`;
+    chip.setAttribute('aria-label', `Акаунт Google: ${name}`);
+    $$('.avatar').forEach(fillAvatar);
+    $$('.account-name').forEach((e) => (e.textContent = name));
+    $('#acc-email').textContent = acc?.name ? (acc.email ?? '') : '';
+  }
+  const status = $('#acc-status');
+  status.textContent = driveStatusText(s);
+  status.dataset.state = s;
+  $('#acc-reauth').hidden = s !== 'needs-auth';
+  $('#acc-sync').hidden = s === 'needs-auth';
+
+  $('#signin-invite').hidden = signedIn || localStorage.getItem(INVITE_KEY) === '1';
+  $('#storage-note').textContent = signedIn
+    ? 'Схеми й палітра синхронізуються з вашим Google Диском.'
+    : 'Схеми зберігаються в цьому браузері.';
 }
 
 async function connectDrive(): Promise<void> {
   try {
     await drive.connect();
-    toast('Google Диск підключено');
+    const who = drive.account?.name || drive.account?.email;
+    toast(who ? `Ви увійшли як ${who}` : 'Ви увійшли через Google');
   } catch (err) {
-    toast(err instanceof Error ? err.message : 'Не вдалося підключити Google Диск');
+    toast(err instanceof Error ? err.message : 'Не вдалося увійти через Google');
   }
 }
 
-async function onDriveClick(): Promise<void> {
+async function signIn(): Promise<void> {
   if (!driveConfigured) {
     await ask(
-      'Google Диск ще не налаштовано',
-      'Для синхронізації потрібен Google OAuth Client ID. Його задають змінною VITE_GOOGLE_CLIENT_ID під час збирання застосунку (див. README, розділ «Google Диск»).',
+      'Вхід через Google ще не налаштовано',
+      'Для входу потрібен Google OAuth Client ID. Його задають змінною VITE_GOOGLE_CLIENT_ID під час збирання застосунку (див. README, розділ «Google Диск»).',
       [{ label: 'Зрозуміло', value: 'ok', primary: true }],
     );
     return;
   }
-  if (!drive.connected || drive.status === 'needs-auth') return connectDrive();
-  const acc = drive.account;
-  const res = await ask(
-    'Google Диск',
-    `Підключено: ${acc?.email ?? 'акаунт Google'}. Остання синхронізація: ${acc?.lastSync ? new Date(acc.lastSync).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' }) : 'ще не було'}. Дані лежать у папці «Gerdan» на вашому Диску.`,
-    [
-      { label: 'Відключити', value: 'off', danger: true },
-      { label: 'Закрити', value: 'close' },
-      { label: 'Синхронізувати зараз', value: 'sync', primary: true },
-    ],
-  );
-  if (res === 'sync') void drive.sync();
-  else if (res === 'off') {
-    await drive.disconnect();
-    toast('Google Диск відключено. Схеми лишилися в цьому браузері');
-  }
+  return connectDrive();
 }
-$$('[data-drive]').forEach((b) => b.addEventListener('click', () => void onDriveClick()));
+$$('[data-signin]').forEach((b) => b.addEventListener('click', () => void signIn()));
+$('#invite-close').addEventListener('click', () => {
+  localStorage.setItem(INVITE_KEY, '1');
+  renderDrive();
+});
+
+// меню акаунта (popover): відкривається з плашки акаунта або з індикатора в редакторі
+const accountMenu = $('#account-menu');
+const accountChip = $('#account-chip');
+let menuAnchor: HTMLElement = accountChip;
+function openAccountMenu(anchor: HTMLElement): void {
+  menuAnchor = anchor;
+  renderDrive();
+  const r = anchor.getBoundingClientRect();
+  accountMenu.style.top = `${Math.round(r.bottom + 8)}px`;
+  accountMenu.style.right = `${Math.max(8, Math.round(window.innerWidth - r.right))}px`;
+  accountMenu.showPopover();
+}
+let menuClosedAt = 0;
+accountChip.addEventListener('click', () => {
+  // натискання на плашку при відкритому меню спершу закриває його як «клік поза меню» — тоді не відкриваємо знову
+  if (accountMenu.matches(':popover-open')) return accountMenu.hidePopover();
+  if (Date.now() - menuClosedAt < 400) return;
+  openAccountMenu(accountChip);
+});
+accountMenu.addEventListener('toggle', () => {
+  const open = accountMenu.matches(':popover-open');
+  menuAnchor.setAttribute('aria-expanded', String(open));
+  if (open) ($('#acc-reauth').hidden ? $('#acc-sync') : $('#acc-reauth')).focus();
+});
+// toggle приходить асинхронно, а beforetoggle — одразу, ще до click по плашці
+accountMenu.addEventListener('beforetoggle', (e) => {
+  if ((e as ToggleEvent).newState === 'closed') menuClosedAt = Date.now();
+});
+$('#drive-state').addEventListener('click', (e) => {
+  if (drive.status === 'needs-auth') void connectDrive();
+  else openAccountMenu(e.currentTarget as HTMLElement);
+});
+$('#acc-sync').addEventListener('click', () => {
+  accountMenu.hidePopover();
+  void drive.sync();
+});
+$('#acc-reauth').addEventListener('click', () => {
+  accountMenu.hidePopover();
+  void connectDrive();
+});
+$('#acc-signout').addEventListener('click', async () => {
+  accountMenu.hidePopover();
+  await drive.disconnect();
+  toast('Ви вийшли з Google. Схеми лишилися в цьому браузері');
+});
 
 // коли повертаємося у вкладку або з'являється мережа — підтягуємо зміни з інших пристроїв
 let lastAutoSync = 0;
