@@ -474,6 +474,7 @@ function updateSelBar(): void {
       ? 'Тягніть виділене, щоб перенести (з Alt — копія)'
       : 'Проведіть по схемі, щоб виділити прямокутник';
   for (const id of ['#sel-copy', '#sel-cut', '#sel-flip-x', '#sel-flip-y', '#sel-delete']) $<HTMLButtonElement>(id).disabled = !has;
+  $('#sel-replace').title = has ? 'Замінити колір у виділеному' : 'Замінити колір у всій схемі (або спершу виділіть ділянку)';
   $<HTMLButtonElement>('#sel-paste').disabled = !editor.hasClipboard;
   $('#sel-cancel').hidden = !floating;
   $('#sel-done').hidden = !floating;
@@ -495,6 +496,81 @@ $('#sel-paste').addEventListener('click', pasteClipboard);
 $('#sel-flip-x').addEventListener('click', () => editor.flip('x'));
 $('#sel-flip-y').addEventListener('click', () => editor.flip('y'));
 $('#sel-delete').addEventListener('click', () => editor.deleteSelection());
+$('#sel-replace').addEventListener('click', openReplace);
+
+// ---------- заміна кольору ----------
+const replaceDlg = $<HTMLDialogElement>('#replace-dialog');
+let replaceFrom = 0;
+
+function colorLabel(c: BeadColor): string {
+  return `${c.brand} ${c.code} — ${c.name}${isBugle(c) ? ` (паличка ×${stickLen(c)})` : ''}`;
+}
+
+function openReplace(): void {
+  if (!current) return;
+  const whole = !editor.hasSelection;
+  $('#replace-where').textContent = whole ? 'Нічого не виділено, тож заміна буде в усій схемі.' : 'Заміна лише у виділеній ділянці.';
+  const sel = $<HTMLSelectElement>('#replace-to');
+  sel.replaceChildren(...state.palette.map((p) => h('option', { value: p.id }, colorLabel(p))));
+  sel.value = String(editor.color);
+  replaceFrom = 0;
+  renderReplace();
+  replaceDlg.showModal();
+}
+
+/** Перебудовує список «що замінити» під вибраний цільовий колір: форма й довжина мають збігатися. */
+function renderReplace(): void {
+  const to = colorById(Number($<HTMLSelectElement>('#replace-to').value));
+  const toSw = $('#replace-to-sw');
+  toSw.style.background = to ? swatchCss(to) : '';
+  toSw.classList.toggle('stick', isBugle(to));
+  const used = editor.colorsInArea();
+  const fits = (u: (typeof used)[number]) =>
+    !!to && u.id !== to.id && (isBugle(to) ? u.bugle && u.len === stickLen(to) : !u.bugle);
+  if (!used.some((u) => fits(u) && u.id === replaceFrom)) replaceFrom = used.find(fits)?.id ?? 0;
+  $('#replace-from').replaceChildren(
+    ...used.map((u) => {
+      const c = colorById(u.id);
+      const ok = fits(u);
+      return h(
+        'button',
+        {
+          type: 'button',
+          class: 'replace-chip',
+          role: 'radio',
+          'aria-checked': String(ok && u.id === replaceFrom),
+          disabled: !ok,
+          title: !ok && to ? (u.id === to.id ? 'Це той самий колір' : isBugle(to) ? 'Паличку можна замінити лише на паличку тієї самої довжини' : 'Бісеринку можна замінити лише на бісеринку') : undefined,
+          onclick: () => {
+            replaceFrom = u.id;
+            renderReplace();
+          },
+        },
+        swatch(c),
+        h('span', {}, c ? c.code : '?'),
+        h('span', { class: 'n' }, `${fmt(u.n)} шт`),
+      );
+    }),
+  );
+  const none = !used.length;
+  $('#replace-note').textContent = none
+    ? 'Тут немає жодної намистини.'
+    : !replaceFrom
+      ? isBugle(to)
+        ? `Тут немає паличок на ${to ? stickLen(to) : 2} клітинки, які можна замінити на цей колір.`
+        : 'Тут немає бісеринок, які можна замінити на цей колір.'
+      : 'Бісеринки міняються на бісеринки, палички — на палички тієї самої довжини.';
+  $<HTMLButtonElement>('#replace-ok').disabled = !replaceFrom;
+}
+$('#replace-to').addEventListener('change', renderReplace);
+
+replaceDlg.addEventListener('close', () => {
+  if (replaceDlg.returnValue !== 'ok' || !replaceFrom) return;
+  const to = Number($<HTMLSelectElement>('#replace-to').value);
+  const from = colorById(replaceFrom);
+  const n = editor.replaceColor(replaceFrom, to);
+  if (n) toast(`Замінено ${fmt(n)} шт: ${from?.code ?? ''} → ${colorById(to)?.code ?? ''}`);
+});
 $('#sel-cancel').addEventListener('click', () => editor.cancelFloat());
 $('#sel-done').addEventListener('click', () => editor.commitFloat());
 

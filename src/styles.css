@@ -391,3 +391,17 @@ dialog p { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin: 0 0 2
 /* довжина палички біля зразка */
 .sw.stick[data-len]::before { content: '×' attr(data-len); position: absolute; right: -6px; bottom: -7px; min-width: 18px; height: 15px; padding: 0 3px; border-radius: 8px; background: var(--ink, #1f2a28); color: #fff; font: 700 10px/15px Inter, system-ui, sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #fff; z-index: 1; }
 .sw.xs.stick[data-len]::before { display: none; }
+
+/* заміна кольору */
+#replace-dialog { width: min(460px, calc(100vw - 32px)); }
+.replace-from { display: flex; flex-wrap: wrap; gap: 8px; max-height: 220px; overflow: auto; padding: 2px; margin-bottom: 14px; }
+.replace-chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px 6px 6px; border-radius: 12px; border: 1px solid var(--line-2); background: #fff; font-size: 13px; cursor: pointer; }
+.replace-chip .sw { width: 26px; height: 26px; }
+.replace-chip .sw.stick { width: 34px; height: 13px; }
+.replace-chip[aria-checked='true'] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
+.replace-chip:disabled { opacity: 0.4; cursor: default; }
+.replace-chip .n { color: var(--ink-2); font-size: 12px; }
+.replace-to { display: flex; align-items: center; gap: 10px; }
+.replace-to .fld { flex: 1; min-width: 0; }
+.replace-to .sw { width: 30px; height: 30px; }
+.replace-to .sw.stick { width: 38px; height: 15px; }

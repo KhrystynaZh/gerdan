@@ -799,6 +799,78 @@ export class Editor {
     return true;
   }
 
+  /** Ділянка для заміни кольору: виділення, а без нього — уся схема. */
+  private area(): Rect {
+    if (this.float) this.commitFloat();
+    const { cols, rows } = this.scheme!;
+    return this.sel ?? { r0: 0, c0: 0, r1: rows - 1, c1: cols - 1 };
+  }
+
+  /** Які кольори є в ділянці: бісеринки рахуються поштучно, палички — повністю всередині ділянки. */
+  colorsInArea(): { id: number; n: number; bugle: boolean; len?: number }[] {
+    if (!this.scheme) return [];
+    const q = this.area();
+    const { cols } = this.scheme;
+    const map = new Map<string, { id: number; n: number; bugle: boolean; len?: number }>();
+    const add = (id: number, bugle: boolean, len?: number) => {
+      const key = `${id}|${bugle ? len : ''}`;
+      const e = map.get(key) ?? { id, n: 0, bugle, len };
+      e.n++;
+      map.set(key, e);
+    };
+    for (let r = q.r0; r <= q.r1; r++) {
+      for (let c = q.c0; c <= q.c1; c++) {
+        const i = r * cols + c;
+        if (this.cells[i] && this.stickAt[i] < 0) add(this.cells[i], false);
+      }
+    }
+    for (const t of this.sticks) {
+      if (this.inRect(t, q) && this.inRect(this.stickEnd(t), q)) add(this.cells[this.head(t)], true, t.len);
+    }
+    return [...map.values()].sort((a, b) => b.n - a.n);
+  }
+
+  /**
+   * Замінює колір from на to у виділеній ділянці (або в усій схемі).
+   * Бісеринки міняються лише на бісеринки, палички — на палички тієї самої довжини.
+   */
+  replaceColor(from: number, to: number): number {
+    if (!this.scheme || from === to) return 0;
+    const target = this.byId.get(to);
+    if (!target) return 0;
+    const q = this.area();
+    const { cols } = this.scheme;
+    const before = this.state();
+    let n = 0;
+    if (target.shape === 'bugle') {
+      const len = Math.max(2, Math.min(5, target.length ?? 2));
+      for (const t of this.sticks) {
+        if (t.len !== len || this.cells[this.head(t)] !== from) continue;
+        if (!this.inRect(t, q) || !this.inRect(this.stickEnd(t), q)) continue;
+        for (const i of this.cellsOf(t)) this.cells[i] = to;
+        n++;
+      }
+    } else {
+      for (let r = q.r0; r <= q.r1; r++) {
+        for (let c = q.c0; c <= q.c1; c++) {
+          const i = r * cols + c;
+          if (this.cells[i] === from && this.stickAt[i] < 0) {
+            this.cells[i] = to;
+            n++;
+          }
+        }
+      }
+    }
+    if (n) {
+      this.hist.push(before);
+      if (this.hist.length > MAX_HISTORY) this.hist.shift();
+      this.fut = [];
+      this.commitToScheme();
+      this.draw();
+    }
+    return n;
+  }
+
   private selectDown(p: Point, e: PointerEvent): void {
     const rc = this.rcAt(p.x, p.y);
     const fr = this.floatRect();
