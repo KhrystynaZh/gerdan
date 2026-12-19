@@ -5,3 +5,5 @@ Thumbs.db
 # макет-прототип для Claude Design (не частина застосунку)
 prototype/
 dist/
+.env.local
+*.local

@@ -70,10 +70,21 @@ export interface Settings {
   paletteOnlyStock?: boolean;
 }
 
+/** Службові дані для синхронізації між пристроями. */
+export interface SyncMeta {
+  /** Видалені схеми: id → час видалення. */
+  deleted: Record<string, number>;
+  /** Видалені кольори палітри: «виробник|код» → час видалення. */
+  paletteDeleted: Record<string, number>;
+  /** Коли палітру востаннє змінено на цьому пристрої (або прийнято з Диска). */
+  paletteUpdatedAt: number;
+}
+
 export interface AppState {
   palette: BeadColor[];
   schemes: Scheme[];
   settings: Settings;
+  sync: SyncMeta;
 }
 
 /** Формат файлу .gerdan.json для перенесення між пристроями. */

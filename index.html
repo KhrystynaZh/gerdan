@@ -46,6 +46,9 @@
       <symbol id="i-rows" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="4" rx="1"/><path d="M4 13h16M4 17h16"/></symbol>
       <symbol id="i-cols" viewBox="0 0 24 24"><rect x="5" y="4" width="4" height="16" rx="1"/><path d="M13 4v16M17 4v16"/></symbol>
       <symbol id="i-resize" viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="12" rx="1.5"/><path d="M9 3h12v12M17 3h4v4"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.1 4.5 4.5 0 0 0 7 18z"/></symbol>
+      <symbol id="i-cloud-done" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M9.5 13l2 2 3.5-3.5"/></symbol>
+      <symbol id="i-cloud-off" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.1 4.5 4.5 0 0 0 7 18z"/><path d="M12 10.5v3M12 15.8v.2"/></symbol>
       <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
     </defs>
   </svg>
@@ -59,6 +62,7 @@
           <span>Gerdan</span>
         </a>
         <div class="spacer"></div>
+        <button class="pill drive-btn" id="btn-drive" data-drive><svg class="ic"><use href="#i-cloud"/></svg><span>Google Диск</span></button>
         <button class="pill" id="btn-import"><svg class="ic"><use href="#i-upload"/></svg>Імпорт</button>
         <button class="pill" id="btn-export-all"><svg class="ic"><use href="#i-download"/></svg>Експорт усіх</button>
         <button class="pill" data-go="#/palette"><svg class="ic"><use href="#i-palette"/></svg>Моя палітра</button>
@@ -139,6 +143,7 @@
         </div>
         <div class="spacer"></div>
         <span class="save-state" id="save-state"><svg class="ic"><use href="#i-check"/></svg><span>Збережено</span></span>
+        <button class="drive-state" id="drive-state" data-drive hidden><svg class="ic"><use href="#i-cloud-done"/></svg><span>Диск</span></button>
         <button class="pill" id="btn-export-one" title="Зберегти файл схеми"><svg class="ic"><use href="#i-download"/></svg><span class="hide-sm">Файл</span></button>
         <button class="pill" id="btn-pdf"><svg class="ic"><use href="#i-pdf"/></svg>PDF</button>
       </header>

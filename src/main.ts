@@ -5,6 +5,8 @@ import { loadState, saveState, newId, exportFile, importFile } from './store';
 import { Editor, type Anchor } from './editor';
 import { swatchCss, clearBeadCache, roundRectPath } from './beads';
 import { loadCatalog, catalog, catalogKey, findInCatalog } from './catalog';
+import { DriveSync, driveConfigured, type DriveStatus } from './drive';
+import { docFromState, resetTracker, trackChanges, type SyncDoc } from './sync';
 import type { Axis, BeadColor, CanvasBg, CatalogEntry, ColorGroup, Finish, Layout, Scheme, Tool } from './types';
 
 // ---------- DOM-помічники ----------
@@ -60,13 +62,29 @@ const state = loadState();
 let current: Scheme | null = null; // відкрита схема
 let saveTimer = 0;
 let lastScreen = '#/';
+let localVersion = 0; // зростає з кожною локальною зміною
+resetTracker(state);
+
+function saveNow(): void {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (trackChanges(state)) {
+    localVersion++;
+    drive.schedule();
+  }
+  setSaveState(saveState(state) ? 'saved' : 'error');
+}
 
 function persist(immediate = false): void {
   clearTimeout(saveTimer);
   setSaveState('saving');
-  const run = () => setSaveState(saveState(state) ? 'saved' : 'error');
-  if (immediate) run();
-  else saveTimer = window.setTimeout(run, 400);
+  if (immediate) saveNow();
+  else saveTimer = window.setTimeout(saveNow, 400);
+}
+
+/** Зберегти відкладені зміни просто зараз (перед синхронізацією). */
+function flushPersist(): void {
+  if (saveTimer) saveNow();
 }
 
 function setSaveState(s: 'saving' | 'saved' | 'error'): void {
@@ -213,7 +231,8 @@ function duplicateScheme(sc: Scheme): void {
 }
 
 async function deleteScheme(sc: Scheme): Promise<void> {
-  const res = await ask('Видалити схему?', `«${sc.name}» буде видалено з цього браузера. Цю дію не можна скасувати.`, [
+  const where = drive.connected ? 'з цього браузера і з Google Диска' : 'з цього браузера';
+  const res = await ask('Видалити схему?', `«${sc.name}» буде видалено ${where}. Цю дію не можна скасувати.`, [
     { label: 'Скасувати', value: 'no' },
     { label: 'Видалити', value: 'yes', primary: true, danger: true },
   ]);
@@ -1101,9 +1120,138 @@ $<HTMLCanvasElement>('#photo-canvas').addEventListener('pointerdown', (e) => {
   toast(`Колір ${hex} узято з фото`);
 });
 
+// ---------- Google Диск ----------
+const drive = new DriveSync({
+  getLocal: () => {
+    flushPersist();
+    return docFromState(state);
+  },
+  localVersion: () => localVersion,
+  apply: applySynced,
+  onStatus: renderDrive,
+});
+
+/** Приймає злиті дані з Диска й оновлює відкритий екран. */
+function applySynced(doc: SyncDoc): void {
+  const open = current;
+  let reopen: Scheme | null = null;
+  state.palette = doc.palette;
+  state.sync = { deleted: doc.deleted, paletteDeleted: doc.paletteDeleted, paletteUpdatedAt: doc.paletteUpdatedAt };
+  state.schemes = doc.schemes.map((sc) => {
+    if (open && sc.id === open.id) {
+      if (sc.updatedAt === open.updatedAt) return open; // не змінилася — лишаємо той самий об'єкт
+      reopen = sc;
+    }
+    return sc;
+  });
+  saveState(state);
+  resetTracker(state);
+
+  const onEditor = !$('#screen-editor').hidden;
+  if (onEditor && open) {
+    if (!state.schemes.some((sc) => sc.id === open.id)) {
+      current = null;
+      toast('Цю схему видалено на іншому пристрої');
+      location.hash = '#/';
+      return;
+    }
+    const mode = editor.mode;
+    if (reopen) {
+      current = null;
+      openEditor(reopen);
+      setMode(mode);
+      toast('Схему оновлено з Google Диска');
+    } else {
+      editor.setPalette(state.palette);
+      renderColorList();
+      refreshCounts();
+    }
+  } else if (!$('#screen-gallery').hidden) renderGallery();
+  else if (!$('#screen-palette').hidden) renderPalette();
+}
+
+const timeOf = (t?: number) => (t ? new Date(t).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' }) : '');
+
+function driveLabel(s: DriveStatus): string {
+  switch (s) {
+    case 'off': return 'Google Диск';
+    case 'connecting': return 'Підключення…';
+    case 'syncing': return 'Синхронізація…';
+    case 'synced': return `Диск · ${timeOf(drive.account?.lastSync)}`;
+    case 'needs-auth': return 'Увійти знову';
+    case 'offline': return 'Диск · офлайн';
+    case 'error': return 'Диск · помилка';
+  }
+}
+
+function renderDrive(s: DriveStatus = drive.status): void {
+  const text = driveLabel(s);
+  const ic = s === 'off' ? 'i-cloud' : s === 'error' || s === 'offline' || s === 'needs-auth' ? 'i-cloud-off' : 'i-cloud-done';
+  for (const el of $$('[data-drive]')) {
+    el.dataset.state = s;
+    el.querySelector('use')!.setAttribute('href', '#' + ic);
+    el.querySelector('span')!.textContent = text;
+    el.title = s === 'needs-auth' ? 'Сеанс Google завершився — натисніть, щоб продовжити синхронізацію' : 'Синхронізація з Google Диском';
+  }
+  $('#drive-state').hidden = s === 'off';
+  $('#storage-note').textContent = drive.connected
+    ? `Схеми й палітра синхронізуються з Google Диском (${drive.account?.email ?? 'ваш акаунт'}): папка «Gerdan». Відкрийте Gerdan на іншому пристрої й підключіть той самий акаунт.`
+    : 'Схеми зберігаються в цьому браузері. Підключіть Google Диск, щоб мати їх і на планшеті, і на комп\'ютері.';
+}
+
+async function connectDrive(): Promise<void> {
+  try {
+    await drive.connect();
+    toast('Google Диск підключено');
+  } catch (err) {
+    toast(err instanceof Error ? err.message : 'Не вдалося підключити Google Диск');
+  }
+}
+
+async function onDriveClick(): Promise<void> {
+  if (!driveConfigured) {
+    await ask(
+      'Google Диск ще не налаштовано',
+      'Для синхронізації потрібен Google OAuth Client ID. Його задають змінною VITE_GOOGLE_CLIENT_ID під час збирання застосунку (див. README, розділ «Google Диск»).',
+      [{ label: 'Зрозуміло', value: 'ok', primary: true }],
+    );
+    return;
+  }
+  if (!drive.connected || drive.status === 'needs-auth') return connectDrive();
+  const acc = drive.account;
+  const res = await ask(
+    'Google Диск',
+    `Підключено: ${acc?.email ?? 'акаунт Google'}. Остання синхронізація: ${acc?.lastSync ? new Date(acc.lastSync).toLocaleString('uk-UA', { dateStyle: 'medium', timeStyle: 'short' }) : 'ще не було'}. Дані лежать у папці «Gerdan» на вашому Диску.`,
+    [
+      { label: 'Відключити', value: 'off', danger: true },
+      { label: 'Закрити', value: 'close' },
+      { label: 'Синхронізувати зараз', value: 'sync', primary: true },
+    ],
+  );
+  if (res === 'sync') void drive.sync();
+  else if (res === 'off') {
+    await drive.disconnect();
+    toast('Google Диск відключено. Схеми лишилися в цьому браузері');
+  }
+}
+$$('[data-drive]').forEach((b) => b.addEventListener('click', () => void onDriveClick()));
+
+// коли повертаємося у вкладку або з'являється мережа — підтягуємо зміни з інших пристроїв
+let lastAutoSync = 0;
+function autoSync(): void {
+  if (!drive.connected || document.hidden || Date.now() - lastAutoSync < 15000) return;
+  lastAutoSync = Date.now();
+  void drive.sync();
+}
+document.addEventListener('visibilitychange', autoSync);
+window.addEventListener('online', autoSync);
+window.setInterval(autoSync, 120000);
+
 // ---------- старт ----------
-window.addEventListener('beforeunload', () => saveState(state));
+window.addEventListener('beforeunload', () => saveNow());
 route();
+renderDrive();
+autoSync();
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
