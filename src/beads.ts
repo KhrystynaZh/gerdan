@@ -134,6 +134,76 @@ export function beadSprite(color: BeadColor, size: number): HTMLCanvasElement {
   return cv;
 }
 
+/**
+ * Паличка (стеклярус) на кілька клітинок: видовжена трубочка з поздовжнім відблиском.
+ * x, y, w, h — прямокутник клітинок, cs — розмір однієї клітинки (CSS px).
+ */
+export function drawStick(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: BeadColor, cs: number): void {
+  const pad = Math.max(0.5, cs * 0.09);
+  const bx = x + pad, by = y + pad, bw = w - pad * 2, bh = h - pad * 2;
+  const horizontal = bw >= bh;
+  const thick = horizontal ? bh : bw;
+  const hx = color.hex;
+  // градієнт поперек палички: світла смуга зверху/зліва, темний край знизу/справа
+  const gr = horizontal ? g.createLinearGradient(0, by, 0, by + bh) : g.createLinearGradient(bx, 0, bx + bw, 0);
+  if (color.finish === 'metallic') {
+    gr.addColorStop(0, shade(hx, 0.55));
+    gr.addColorStop(0.35, hx);
+    gr.addColorStop(0.7, shade(hx, -0.4));
+    gr.addColorStop(1, shade(hx, 0.25));
+  } else {
+    gr.addColorStop(0, shade(hx, LIFT[color.finish] + 0.12));
+    gr.addColorStop(0.45, hx);
+    gr.addColorStop(1, shade(hx, color.finish === 'matte' ? -0.22 : -0.38));
+  }
+  roundRectPath(g, bx, by, bw, bh, thick * 0.32);
+  g.globalAlpha = color.finish === 'transparent' ? 0.82 : color.finish === 'silver_lined' ? 0.9 : 1;
+  g.fillStyle = gr;
+  g.fill();
+  g.globalAlpha = 1;
+
+  // вогник: срібна серцевина вздовж палички
+  if (color.finish === 'silver_lined' && cs >= 6) {
+    const core = color.hexCore ?? shade(hx, 0.6);
+    const ct = thick * 0.38;
+    const cx = horizontal ? bx + thick * 0.3 : bx + (bw - ct) / 2;
+    const cy = horizontal ? by + (bh - ct) / 2 : by + thick * 0.3;
+    const cw = horizontal ? bw - thick * 0.6 : ct;
+    const ch = horizontal ? ct : bh - thick * 0.6;
+    const cg = horizontal ? g.createLinearGradient(0, cy, 0, cy + ch) : g.createLinearGradient(cx, 0, cx + cw, 0);
+    cg.addColorStop(0, core);
+    cg.addColorStop(0.5, '#ffffff');
+    cg.addColorStop(1, core);
+    roundRectPath(g, cx, cy, cw, ch, ct * 0.3);
+    g.fillStyle = cg;
+    g.globalAlpha = 0.85;
+    g.fill();
+    g.globalAlpha = 1;
+  }
+
+  roundRectPath(g, bx, by, bw, bh, thick * 0.32);
+  if (color.finish === 'pearl') {
+    g.fillStyle = 'rgba(255,255,255,0.22)';
+    g.fill();
+  }
+  if (cs >= 6) {
+    g.strokeStyle = 'rgba(0,0,0,0.18)';
+    g.lineWidth = Math.max(0.5, cs * 0.04);
+    g.stroke();
+  }
+  // поздовжній відблиск
+  if (color.finish !== 'matte' && cs >= 5) {
+    const t = thick * 0.16;
+    const sx = horizontal ? bx + thick * 0.35 : bx + thick * 0.2;
+    const sy = horizontal ? by + thick * 0.2 : by + thick * 0.35;
+    const sw = horizontal ? bw - thick * 0.7 : t;
+    const sh = horizontal ? t : bh - thick * 0.7;
+    roundRectPath(g, sx, sy, sw, sh, t / 2);
+    g.fillStyle = color.finish === 'pearl' ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.7)';
+    g.fill();
+  }
+}
+
 /** CSS-фон для круглих зразків у списках. */
 export function swatchCss(color: BeadLook): string {
   const h = color.hex;

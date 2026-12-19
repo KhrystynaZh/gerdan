@@ -1,7 +1,7 @@
 // Полотно схеми: малювання на canvas, інструменти, історія, жести миші та сенсора.
 import { BACKGROUNDS } from './data';
-import { beadSprite, roundRectPath } from './beads';
-import type { Axis, BeadColor, Mode, Scheme, Tool } from './types';
+import { beadSprite, drawStick, roundRectPath } from './beads';
+import type { Axis, BeadColor, Mode, Scheme, Stick, StickDir, Tool } from './types';
 
 const BASE = 16; // розмір намистини при 100%, CSS px
 const GUTTER = 34; // місце під номери рядів
@@ -24,6 +24,16 @@ export type Anchor = 'start' | 'center' | 'end';
 export interface Run {
   id: number;
   n: number;
+  /** Паличка (рахується поштучно). */
+  stick?: boolean;
+  /** Продовження палички, покладеної в іншому ряду / стовпчику. */
+  cont?: boolean;
+}
+
+/** Стан для історії скасування. */
+interface State {
+  cells: Uint16Array;
+  sticks: Stick[];
 }
 
 interface Point {
@@ -31,7 +41,7 @@ interface Point {
   y: number;
 }
 interface Stroke {
-  snap: Uint16Array;
+  snap: State;
   last: number;
   changed: boolean;
 }
@@ -59,14 +69,19 @@ export class Editor {
   showGrid = true;
   zoom = 100;
   spaceHeld = false;
-  hist: Uint16Array[] = [];
-  fut: Uint16Array[] = [];
+  /** Напрям, у якому кладуться нові палички. */
+  stickDir: StickDir = 'h';
+  hist: State[] = [];
+  fut: State[] = [];
 
   private readonly cv: HTMLCanvasElement;
   private readonly g: CanvasRenderingContext2D;
   private readonly hooks: EditorHooks;
   private scheme: Scheme | null = null;
   private cells: Uint16Array = new Uint16Array(0);
+  private sticks: Stick[] = [];
+  /** Для кожної клітинки — номер палички, що її займає, або -1. */
+  private stickAt = new Int32Array(0);
   private byId = new Map<number, BeadColor>();
   private ox = 0;
   private oy = 0;
@@ -93,6 +108,8 @@ export class Editor {
   load(scheme: Scheme, palette: BeadColor[]): void {
     this.scheme = scheme;
     this.cells = Uint16Array.from(scheme.cells);
+    this.sticks = (scheme.sticks ?? []).map((t) => ({ ...t }));
+    this.reindex();
     this.hist = [];
     this.fut = [];
     this.setPalette(palette);
@@ -116,11 +133,17 @@ export class Editor {
   counts(): { map: Map<number, number>; total: number } {
     const map = new Map<number, number>();
     let total = 0;
-    for (const v of this.cells) {
-      if (v) {
-        map.set(v, (map.get(v) || 0) + 1);
-        total++;
-      }
+    const add = (v: number) => {
+      map.set(v, (map.get(v) || 0) + 1);
+      total++;
+    };
+    this.cells.forEach((v, i) => {
+      if (v && this.stickAt[i] < 0) add(v);
+    });
+    // паличка — одна штука, хоч і займає кілька клітинок
+    for (const t of this.sticks) {
+      const v = this.cells[this.head(t)];
+      if (v) add(v);
     }
     return { map, total };
   }
@@ -132,9 +155,22 @@ export class Editor {
     const len = axis === 'rows' ? cols : rows;
     const runs: Run[] = [];
     for (let k = 0; k < len; k++) {
-      const v = axis === 'rows' ? this.cells[index * cols + k] : this.cells[k * cols + index];
+      const i = axis === 'rows' ? index * cols + k : k * cols + index;
+      const v = this.cells[i];
+      const t = this.stickAt[i] >= 0 ? this.sticks[this.stickAt[i]] : null;
+      if (t) {
+        const along = (axis === 'rows') === (t.dir === 'h');
+        if (along) {
+          // паличка лежить уздовж ряду: показуємо один раз, на першій клітинці
+          if (i === this.head(t)) runs.push({ id: v, n: 1, stick: true });
+        } else {
+          const first = axis === 'rows' ? index === t.r : index === t.c;
+          runs.push({ id: v, n: 1, stick: true, cont: !first });
+        }
+        continue;
+      }
       const last = runs[runs.length - 1];
-      if (last && last.id === v) last.n++;
+      if (last && !last.stick && last.id === v) last.n++;
       else runs.push({ id: v, n: 1 });
     }
     return runs;
@@ -147,6 +183,7 @@ export class Editor {
   private commitToScheme(): void {
     if (!this.scheme) return;
     this.scheme.cells = Array.from(this.cells);
+    this.scheme.sticks = this.sticks.length ? this.sticks.map((t) => ({ ...t })) : undefined;
     this.scheme.updatedAt = Date.now();
     this.hooks.onChange?.();
   }
@@ -202,8 +239,18 @@ export class Editor {
   }
 
   // ---------- історія ----------
+  private state(): State {
+    return { cells: this.cells.slice(), sticks: this.sticks.map((t) => ({ ...t })) };
+  }
+
+  private restore(st: State): void {
+    this.cells = st.cells;
+    this.sticks = st.sticks;
+    this.reindex();
+  }
+
   private snapshot(): void {
-    this.hist.push(this.cells.slice());
+    this.hist.push(this.state());
     if (this.hist.length > MAX_HISTORY) this.hist.shift();
     this.fut = [];
   }
@@ -211,8 +258,8 @@ export class Editor {
   undo(): boolean {
     const prev = this.hist.pop();
     if (!prev) return false;
-    this.fut.push(this.cells);
-    this.cells = prev;
+    this.fut.push(this.state());
+    this.restore(prev);
     this.commitToScheme();
     this.draw();
     return true;
@@ -221,10 +268,83 @@ export class Editor {
   redo(): boolean {
     const next = this.fut.pop();
     if (!next) return false;
-    this.hist.push(this.cells);
-    this.cells = next;
+    this.hist.push(this.state());
+    this.restore(next);
     this.commitToScheme();
     this.draw();
+    return true;
+  }
+
+  // ---------- палички ----------
+  private head(t: Stick): number {
+    return t.r * this.scheme!.cols + t.c;
+  }
+
+  private cellsOf(t: Stick): number[] {
+    const { cols } = this.scheme!;
+    const out: number[] = [];
+    for (let k = 0; k < t.len; k++) out.push(t.dir === 'h' ? t.r * cols + t.c + k : (t.r + k) * cols + t.c);
+    return out;
+  }
+
+  private reindex(): void {
+    this.stickAt = new Int32Array(this.cells.length).fill(-1);
+    this.sticks.forEach((t, k) => this.cellsOf(t).forEach((i) => (this.stickAt[i] = k)));
+  }
+
+  /** Прибирає паличку разом з усіма її клітинками. */
+  private removeStick(k: number): void {
+    for (const i of this.cellsOf(this.sticks[k])) this.cells[i] = 0;
+    this.sticks.splice(k, 1);
+    this.reindex();
+  }
+
+  /** Колір палички, якщо зараз малюємо паличкою. */
+  private get bugle(): BeadColor | undefined {
+    const c = this.byId.get(this.color);
+    return this.tool === 'pencil' && c?.shape === 'bugle' ? c : undefined;
+  }
+
+  private stickLen(c: BeadColor): number {
+    return Math.max(2, Math.min(5, c.length ?? 2));
+  }
+
+  /** Кладе паличку; те, що лежало під нею, прибирається. Повертає, чи щось змінилося. */
+  private placeStick(r: number, c: number, len: number, dir: StickDir, v: number): boolean {
+    const { cols, rows } = this.scheme!;
+    if (dir === 'h' ? len > cols : len > rows) return false;
+    if (dir === 'h') c = Math.min(c, cols - len);
+    else r = Math.min(r, rows - len);
+    const t: Stick = { r, c, len, dir };
+    const same = this.sticks.findIndex((o) => o.r === r && o.c === c && o.len === len && o.dir === dir);
+    if (same >= 0 && this.cells[this.head(t)] === v) return false;
+    for (const i of this.cellsOf(t)) {
+      if (this.stickAt[i] >= 0) this.removeStick(this.stickAt[i]);
+    }
+    for (const i of this.cellsOf(t)) this.cells[i] = v;
+    this.sticks.push(t);
+    this.reindex();
+    return true;
+  }
+
+  /** Повертає клітинки, які займе паличка, якщо покласти її в клітинку i (для підсвітки). */
+  private footprint(i: number): number[] {
+    const b = this.bugle;
+    const { cols, rows } = this.scheme!;
+    if (!b) return [i];
+    const len = this.stickLen(b);
+    let r = Math.floor(i / cols), c = i % cols;
+    if (this.stickDir === 'h') c = Math.max(0, Math.min(c, cols - len));
+    else r = Math.max(0, Math.min(r, rows - len));
+    return this.cellsOf({ r, c, len: Math.min(len, this.stickDir === 'h' ? cols : rows), dir: this.stickDir });
+  }
+
+  /** Чи можна зараз класти паличку (у цеглі — лише горизонтально). */
+  private canPlaceStick(): boolean {
+    if (this.isBrick && this.stickDir === 'v') {
+      this.hooks.onToast?.('У цегляній кладці палички кладуться лише горизонтально');
+      return false;
+    }
     return true;
   }
 
@@ -253,6 +373,23 @@ export class Editor {
     const { cols, rows } = this.scheme!;
     const r = Math.floor(i / cols);
     const c = i % cols;
+    const b = this.bugle;
+    if (b) {
+      // паличка: дзеркалимо весь прямокутник, а не клітинку
+      const len = this.stickLen(b);
+      const dir = this.stickDir;
+      const r0 = dir === 'v' ? Math.min(r, rows - len) : r;
+      const c0 = dir === 'h' ? Math.min(c, cols - len) : c;
+      const flipC = (cc: number) => (dir === 'h' ? cols - cc - len : cols - 1 - cc);
+      const flipR = (rr: number) => (dir === 'v' ? rows - rr - len : rows - 1 - rr);
+      const spots: [number, number][] = [[r0, c0]];
+      if (this.symV) spots.push([r0, flipC(c0)]);
+      if (this.symH) spots.push([flipR(r0), c0]);
+      if (this.symV && this.symH) spots.push([flipR(r0), flipC(c0)]);
+      let changed = false;
+      for (const [rr, cc] of spots) changed = this.placeStick(rr, cc, len, dir, this.color) || changed;
+      return changed;
+    }
     const v = this.tool === 'eraser' ? 0 : this.color;
     const pts: [number, number][] = [[r, c]];
     if (this.symV) pts.push([r, cols - 1 - c]);
@@ -261,6 +398,11 @@ export class Editor {
     let changed = false;
     for (const [rr, cc] of pts) {
       const k = rr * cols + cc;
+      // бісеринка чи гумка на паличці прибирає всю паличку
+      if (this.stickAt[k] >= 0) {
+        this.removeStick(this.stickAt[k]);
+        changed = true;
+      }
       if (this.cells[k] !== v) {
         this.cells[k] = v;
         changed = true;
@@ -279,13 +421,24 @@ export class Editor {
     for (let t = 1; t <= n; t++) {
       const r = Math.round(r0 + ((r1 - r0) * t) / n);
       const c = Math.round(c0 + ((c1 - c0) * t) / n);
-      changed = this.paint(r * cols + c) || changed;
+      const k = r * cols + c;
+      // паличками ведемо «ланцюжком»: нова кладеться лише туди, де ще немає палички цього кольору
+      if (this.bugle && this.stickAt[k] >= 0 && this.cells[k] === this.color) continue;
+      changed = this.paint(k) || changed;
     }
     return changed;
   }
 
   private flood(i: number): void {
     const { cols, rows } = this.scheme!;
+    if (this.byId.get(this.color)?.shape === 'bugle') {
+      this.hooks.onToast?.('Паличками заливати не можна — кладіть їх пензлем');
+      return;
+    }
+    if (this.stickAt[i] >= 0) {
+      this.hooks.onToast?.('Заливка не змінює палички');
+      return;
+    }
     const from = this.cells[i];
     const to = this.color;
     if (from === to) return;
@@ -293,7 +446,7 @@ export class Editor {
     const stack = [i];
     while (stack.length) {
       const k = stack.pop()!;
-      if (this.cells[k] !== from) continue;
+      if (this.cells[k] !== from || this.stickAt[k] >= 0) continue;
       this.cells[k] = to;
       const r = Math.floor(k / cols);
       const c = k % cols;
@@ -328,6 +481,21 @@ export class Editor {
         next[nr * newCols + nc] = this.cells[r * cols + c];
       }
     }
+    // палички зсуваються разом із візерунком; обрізані краєм — прибираються повністю
+    const kept: Stick[] = [];
+    for (const t of this.sticks) {
+      const n: Stick = { ...t, r: t.r + dy, c: t.c + dx };
+      const endR = n.dir === 'v' ? n.r + n.len - 1 : n.r;
+      const endC = n.dir === 'h' ? n.c + n.len - 1 : n.c;
+      if (n.r >= 0 && n.c >= 0 && endR < newRows && endC < newCols) kept.push(n);
+      else {
+        for (let k = 0; k < n.len; k++) {
+          const rr = n.dir === 'v' ? n.r + k : n.r;
+          const cc = n.dir === 'h' ? n.c + k : n.c;
+          if (rr >= 0 && rr < newRows && cc >= 0 && cc < newCols) next[rr * newCols + cc] = 0;
+        }
+      }
+    }
     sc.cols = newCols;
     sc.rows = newRows;
     // прогрес плетіння зсуваємо разом із візерунком
@@ -338,6 +506,8 @@ export class Editor {
     p.row = Math.max(0, Math.min(newRows - 1, p.row + dy));
     p.col = Math.max(0, Math.min(newCols - 1, (p.col ?? 0) + dx));
     this.cells = next;
+    this.sticks = kept;
+    this.reindex();
     this.hist = [];
     this.fut = [];
     this.commitToScheme();
@@ -347,6 +517,8 @@ export class Editor {
   clearAll(): void {
     this.snapshot();
     this.cells.fill(0);
+    this.sticks = [];
+    this.reindex();
     this.commitToScheme();
     this.draw();
   }
@@ -380,7 +552,7 @@ export class Editor {
     if (this.pointers.size === 2) {
       // другий палець: скасовуємо почату лінію і переходимо до жесту
       if (this.stroke) {
-        if (this.stroke.changed) this.cells = this.stroke.snap;
+        if (this.stroke.changed) this.restore(this.stroke.snap);
         this.stroke = null;
         this.draw();
       }
@@ -424,10 +596,13 @@ export class Editor {
     if (this.tool === 'fill') return this.flood(i);
     if (this.tool === 'picker') {
       const v = this.cells[i];
+      const k = this.stickAt[i];
+      if (k >= 0) this.stickDir = this.sticks[k].dir;
       if (v) this.hooks.onPick?.(v);
       return;
     }
-    const snap = this.cells.slice();
+    if (this.bugle && !this.canPlaceStick()) return;
+    const snap = this.state();
     this.stroke = { snap, last: i, changed: false };
     this.stroke.changed = this.paint(i);
     this.draw();
@@ -610,11 +785,22 @@ export class Editor {
     for (let r = r0; r <= r1; r++) {
       const off = this.rowOffset(r);
       for (let c = c0; c <= c1; c++) {
-        const v = this.cells[r * cols + c];
-        if (!v) continue;
+        const i = r * cols + c;
+        const v = this.cells[i];
+        if (!v || this.stickAt[i] >= 0) continue;
         const col = this.byId.get(v);
         if (col) g.drawImage(beadSprite(col, px), ox + off + c * cs, oy + r * cs, cs, cs);
       }
+    }
+    // палички
+    for (const t of this.sticks) {
+      const endR = t.dir === 'v' ? t.r + t.len - 1 : t.r;
+      if (endR < r0 || t.r > r1) continue;
+      const col = this.byId.get(this.cells[this.head(t)]);
+      if (!col) continue;
+      const x = ox + this.rowOffset(t.r) + t.c * cs;
+      const y = oy + t.r * cs;
+      drawStick(g, x, y, t.dir === 'h' ? t.len * cs : cs, t.dir === 'v' ? t.len * cs : cs, col, cs);
     }
 
     // режим плетіння
@@ -665,11 +851,14 @@ export class Editor {
 
     // підсвітка клітинки під курсором
     if (this.hover >= 0 && this.mode === 'draw' && !this.stroke && this.tool !== 'hand') {
-      const r = Math.floor(this.hover / cols);
-      const c = this.hover % cols;
+      const cellsHi = this.footprint(this.hover);
+      const r = Math.floor(cellsHi[0] / cols);
+      const c = cellsHi[0] % cols;
+      const horiz = this.stickDir === 'h' || cellsHi.length === 1;
+      const n = cellsHi.length;
       g.strokeStyle = '#557571';
       g.lineWidth = 1.5;
-      g.strokeRect(ox + this.rowOffset(r) + c * cs + 0.75, oy + r * cs + 0.75, cs - 1.5, cs - 1.5);
+      g.strokeRect(ox + this.rowOffset(r) + c * cs + 0.75, oy + r * cs + 0.75, (horiz ? n : 1) * cs - 1.5, (horiz ? 1 : n) * cs - 1.5);
     }
 
     // номери рядів
@@ -719,6 +908,7 @@ export class Editor {
         const v = this.cells[r * cols + c];
         const x = gutter + 4 + off + c * cellPx;
         const y = 4 + r * cellPx;
+        if (v && this.stickAt[r * cols + c] >= 0) continue;
         const col = v ? this.byId.get(v) : undefined;
         if (col) g.drawImage(beadSprite(col, cellPx), x, y, cellPx, cellPx);
         else {
@@ -726,6 +916,12 @@ export class Editor {
           g.strokeRect(x + 0.5, y + 0.5, cellPx - 1, cellPx - 1);
         }
       }
+    }
+    for (const t of this.sticks) {
+      const col = this.byId.get(this.cells[this.head(t)]);
+      if (!col) continue;
+      const off = this.isBrick && t.r % 2 ? cellPx / 2 : 0;
+      drawStick(g, gutter + 4 + off + t.c * cellPx, 4 + t.r * cellPx, t.dir === 'h' ? t.len * cellPx : cellPx, t.dir === 'v' ? t.len * cellPx : cellPx, col, cellPx);
     }
     return cv;
   }

@@ -96,6 +96,19 @@ function setSaveState(s: 'saving' | 'saved' | 'error'): void {
 }
 
 const colorById = (id: number): BeadColor | undefined => state.palette.find((p) => p.id === id);
+const isBugle = (c?: Pick<BeadColor, 'shape'>) => c?.shape === 'bugle';
+const stickLen = (c: Pick<BeadColor, 'length'>) => Math.max(2, Math.min(5, c.length ?? 2));
+
+/** Зразок кольору: кружечок для бісеринки, видовжений — для палички. */
+function swatch(c: BeadColor | undefined, size = ''): HTMLElement {
+  return h('span', {
+    class: `sw${size ? ' ' + size : ''}${isBugle(c) ? ' stick' : ''}`,
+    style: c ? `background:${swatchCss(c)}` : 'background:#EEF1F0',
+  });
+}
+
+/** Підпис «покриття · паличка на N клітинок». */
+const kindText = (c: BeadColor) => FINISHES[c.finish] + (isBugle(c) ? ` · паличка на ${stickLen(c)} кл.` : '');
 
 // ---------- тост і діалог ----------
 let toastTimer = 0;
@@ -178,6 +191,14 @@ function thumb(sc: Scheme, maxW = 240, maxH = 150): HTMLCanvasElement {
       roundRectPath(g, off + c * px + 0.3, r * px + 0.3, px - 0.6, px - 0.6, px * 0.3);
       g.fill();
     }
+  }
+  for (const t of sc.sticks ?? []) {
+    const col = colorById(sc.cells[t.r * sc.cols + t.c]);
+    if (!col) continue;
+    const off = brick && t.r % 2 ? px / 2 : 0;
+    g.fillStyle = col.hex;
+    roundRectPath(g, off + t.c * px + 0.3, t.r * px + 0.3, (t.dir === 'h' ? t.len : 1) * px - 0.6, (t.dir === 'v' ? t.len : 1) * px - 0.6, px * 0.3);
+    g.fill();
   }
   return cv;
 }
@@ -439,6 +460,8 @@ function selectColor(id: number): void {
   editor.color = id;
   const c = colorById(id);
   $('#cur-swatch').style.background = c ? swatchCss(c) : '';
+  $('#cur-swatch').classList.toggle('stick', isBugle(c));
+  updateStickDir();
   $('#cur-code').textContent = c ? c.code : '';
   $$('#color-list .color-row').forEach((r) => r.classList.toggle('on', Number(r.dataset.id) === id));
 }
@@ -476,6 +499,26 @@ function refreshCounts(): void {
   if (editor.mode === 'track') renderTrack();
 }
 
+/** Кнопка напряму палички видна, лише коли вибрано паличку. */
+function updateStickDir(): void {
+  const btn = $('#btn-stick-dir');
+  const c = colorById(editor.color);
+  btn.hidden = !isBugle(c);
+  const v = editor.stickDir === 'v';
+  btn.querySelector('use')!.setAttribute('href', v ? '#i-stick-v' : '#i-stick-h');
+  const label = `Напрям палички: ${v ? 'вертикально' : 'горизонтально'} (R)`;
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+}
+function toggleStickDir(): void {
+  if (!isBugle(colorById(editor.color))) return;
+  editor.stickDir = editor.stickDir === 'h' ? 'v' : 'h';
+  if (editor.stickDir === 'v' && current?.layout === 'brick') toast('У цегляній кладці палички кладуться лише горизонтально');
+  updateStickDir();
+  editor.draw();
+}
+$('#btn-stick-dir').addEventListener('click', toggleStickDir);
+
 function renderColorList(): void {
   const q = $<HTMLInputElement>('#color-search').value.trim().toLowerCase();
   const only = state.settings.onlyStock;
@@ -496,12 +539,12 @@ function renderColorList(): void {
             if (editor.tool === 'eraser' || editor.tool === 'picker' || editor.tool === 'hand') setTool('pencil');
           },
         },
-        h('span', { class: 'sw', style: `background:${swatchCss(p)}` }),
+        swatch(p),
         h(
           'span',
           { class: 'cr-text' },
           h('b', {}, `${p.brand} ${p.code}`),
-          h('span', { class: 'muted ell' }, `${p.name} · ${FINISHES[p.finish]}`),
+          h('span', { class: 'muted ell' }, `${p.name} · ${kindText(p)}`),
           h('span', { class: 'stock' }, h('i', { class: p.stock ? 'dot ok' : 'dot' }), p.stock ? 'в наявності' : 'немає вдома'),
         ),
         h('span', { class: 'cr-num' }, h('b', { class: 'used' }, '0 шт'), h('span', { class: 'muted' }, `з ${fmt(p.qty)}`)),
@@ -560,17 +603,17 @@ function renderTrack(): void {
   $('#row-next').setAttribute('aria-label', byRows ? 'Наступний ряд' : 'Наступний стовпчик');
   $('#row-num').textContent = String(idx + 1);
   const runs = editor.runs(axis, idx);
-  const beads = runs.reduce((a, u) => a + (u.id ? u.n : 0), 0);
-  $('#row-label').textContent = `${byRows ? 'Зліва направо' : 'Згори донизу'} · ${beads} нам.`;
+  const beads = runs.reduce((a, u) => a + (u.id && !u.cont ? u.n : 0), 0);
+  $('#row-label').textContent = `${byRows ? 'Зліва направо' : 'Згори донизу'} · ${beads} шт.`;
   $('#row-runs').replaceChildren(
     ...runs.map((u) => {
       const c = colorById(u.id);
       return h(
         'span',
-        { class: 'run' },
-        h('span', { class: 'sw xs', style: c ? `background:${swatchCss(c)}` : 'background:#EEF1F0' }),
-        h('b', {}, `${u.n}×`),
-        c ? c.code : 'порожньо',
+        { class: 'run' + (u.cont ? ' cont' : ''), title: u.cont ? 'Паличка з попереднього ряду — пропустіть' : '' },
+        swatch(c, 'xs'),
+        h('b', {}, u.cont ? '↳' : `${u.n}×`),
+        c ? c.code + (u.stick ? (u.cont ? ' (паличка вже є)' : ' (паличка)') : '') : 'порожньо',
       );
     }),
   );
@@ -587,7 +630,7 @@ function renderTrack(): void {
         return h(
           'div',
           { class: 'usage-row' },
-          h('span', { class: 'sw xs', style: `background:${swatchCss(p)}` }),
+          swatch(p, 'xs'),
           h('span', { class: 'grow' }, `${p.brand} ${p.code}`),
           h('b', { class: n > p.qty ? 'over' : '' }, fmt(n)),
           h('span', { class: 'muted w64' }, `з ${fmt(p.qty)}`),
@@ -779,7 +822,8 @@ window.addEventListener('keydown', (e) => {
     e.preventDefault();
     editor.spaceHeld = true;
     editor.updateCursor();
-  } else if (k === '+' || k === '=') editor.setZoom(editor.zoom * 1.25);
+  } else if (k === 'r' && editor.mode === 'draw') toggleStickDir();
+  else if (k === '+' || k === '=') editor.setZoom(editor.zoom * 1.25);
   else if (k === '-') editor.setZoom(editor.zoom / 1.25);
   else if (k === '0') editor.fit();
   else if (editor.mode === 'track' && ['arrowdown', 'arrowup', 'arrowleft', 'arrowright'].includes(k)) {
@@ -807,7 +851,7 @@ function printScheme(): void {
       'div',
       { class: 'print-head' },
       h('img', { src: `${import.meta.env.BASE_URL}icons/icon-192.png`, alt: '', width: 40, height: 40 }),
-      h('div', {}, h('h1', {}, current.name), h('p', {}, `${LAYOUTS[current.layout].label} · ${current.cols}×${current.rows} · ${fmt(total)} намистин`)),
+      h('div', {}, h('h1', {}, current.name), h('p', {}, `${LAYOUTS[current.layout].label} · ${current.cols}×${current.rows} · ${fmt(total)} шт. бісеру`)),
     ),
     h('img', { class: 'print-img', src: img.toDataURL('image/png'), alt: `Схема «${current.name}»` }),
     h(
@@ -826,7 +870,7 @@ function printScheme(): void {
               h('td', {}, h('span', { class: 'sw xs', style: `background:${p.hex}` })),
               h('td', {}, `${p.brand} ${p.code}`),
               h('td', {}, p.name),
-              h('td', {}, FINISHES[p.finish]),
+              h('td', {}, kindText(p)),
               h('td', {}, fmt(map.get(p.id) ?? 0)),
             ),
           ),
@@ -902,12 +946,12 @@ function renderPalette(): void {
         h(
           'div',
           { class: 'pal-top' },
-          h('span', { class: 'sw sw-xl', style: `background:${swatchCss(p)}` }),
+          swatch(p, 'sw-xl'),
           h(
             'div',
             { class: 'grow' },
             h('b', {}, `${p.brand} ${p.code}`),
-            h('div', { class: 'muted' }, `${p.name} · ${FINISHES[p.finish]}`),
+            h('div', { class: 'muted' }, `${p.name} · ${kindText(p)}`),
             used.get(p.id) ? h('div', { class: 'muted' }, `у схемах: ${fmt(used.get(p.id) ?? 0)}`) : null,
           ),
           h('button', { class: 'ib sm', 'aria-label': `Редагувати ${p.code}`, title: 'Редагувати', onclick: () => startEdit(p) }, icon('pencil')),
@@ -988,7 +1032,10 @@ $('#palette-back').addEventListener('click', () => (location.hash = lastScreen))
 function updateAddSwatch(): void {
   const finish = addField('finish').value as Finish;
   const lined = finish === 'silver_lined';
+  const bugle = addField('shape').value === 'bugle';
   $('#core-field').hidden = !lined;
+  $('#length-field').hidden = !bugle;
+  $('#add-swatch').classList.toggle('stick', bugle);
   $('#add-swatch').style.background = swatchCss({ hex: addField('hex').value, finish, hexCore: lined ? addField('hexCore').value : undefined });
 }
 addForm.addEventListener('input', updateAddSwatch);
@@ -1001,6 +1048,8 @@ function startEdit(p: BeadColor): void {
   addField('name').value = p.name;
   addField('finish').value = p.finish;
   addField('hexCore').value = p.hexCore ?? '#ffffff';
+  addField('shape').value = p.shape ?? 'bead';
+  addField('length').value = String(stickLen(p));
   addField('qty').value = String(p.qty);
   $('#catalog-hint').textContent = '';
   $('#add-title').textContent = `Редагування ${p.brand} ${p.code}`;
@@ -1062,6 +1111,8 @@ addForm.addEventListener('submit', (e) => {
     finish,
     hex: addField('hex').value,
     hexCore: finish === 'silver_lined' ? addField('hexCore').value : undefined,
+    shape: addField('shape').value === 'bugle' ? ('bugle' as const) : undefined,
+    length: addField('shape').value === 'bugle' ? Number(addField('length').value) : undefined,
     group: findInCatalog(brand, code)?.group,
     qty: Math.max(0, parseInt(addField('qty').value, 10) || 0),
   };

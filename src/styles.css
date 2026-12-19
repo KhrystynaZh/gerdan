@@ -374,3 +374,10 @@ dialog p { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin: 0 0 2
 
 .app-foot { margin-top: 32px; font-size: 13px; color: var(--muted); }
 .app-foot a { color: var(--muted); }
+
+/* палички (стеклярус) */
+.sw.stick { width: 44px; height: 18px; border-radius: 6px; align-self: center; }
+.sw.stick::after { inset: 40% 14%; border-radius: 3px; background: rgba(255, 255, 255, 0.5); box-shadow: none; }
+.sw.xs.stick { width: 24px; height: 10px; border-radius: 4px; }
+.sw-xl.stick { width: 56px; height: 22px; }
+.run.cont { opacity: 0.55; }

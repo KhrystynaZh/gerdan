@@ -19,8 +19,24 @@ export interface BeadColor {
   /** Колір серцевини для «вогника» (silver_lined). */
   hexCore?: string;
   group?: ColorGroup;
+  /** Форма: звичайна бісеринка або паличка (стеклярус). За замовчуванням — бісеринка. */
+  shape?: BeadShape;
+  /** Довжина палички в клітинках (2–5). */
+  length?: number;
   qty: number;
   stock: boolean;
+}
+
+export type BeadShape = 'bead' | 'bugle';
+/** Напрям палички: горизонтально або вертикально. */
+export type StickDir = 'h' | 'v';
+
+/** Паличка на схемі: верхня ліва клітинка, довжина й напрям. Колір — у cells цієї клітинки. */
+export interface Stick {
+  r: number;
+  c: number;
+  len: number;
+  dir: StickDir;
 }
 
 /** Запис файлу каталогу public/data/catalog.json (формат постачальника даних). */
@@ -60,6 +76,8 @@ export interface Scheme {
   bg: CanvasBg;
   /** Ідентифікатори кольорів по рядках, довжина cols × rows. */
   cells: number[];
+  /** Палички: займають кілька клітинок, у кожній з яких записано колір палички. */
+  sticks?: Stick[];
   progress: Progress;
   updatedAt: number;
 }
