@@ -17,7 +17,36 @@ export interface EditorHooks {
   onLineSelect?: (index: number) => void;
   onZoom?: (zoom: number) => void;
   onToast?: (message: string) => void;
+  /** Змінилося виділення, плаваючий блок або буфер обміну. */
+  onSelection?: () => void;
 }
+
+/** Прямокутник клітинок (включно). */
+interface Rect {
+  r0: number;
+  c0: number;
+  r1: number;
+  c1: number;
+}
+
+/** Скопійований фрагмент: клітинки (0 — порожньо) і палички з координатами всередині блоку. */
+interface Block {
+  w: number;
+  h: number;
+  cells: Uint16Array;
+  sticks: Stick[];
+}
+
+/** Блок, що «висить» над полотном: його перетягують, а потім кладуть. */
+interface Floating extends Block {
+  r: number;
+  c: number;
+  /** Стан полотна до початку операції — для скасування (Esc). */
+  snap: State;
+}
+
+/** Буфер обміну спільний для всіх схем: можна копіювати з однієї в іншу. */
+let clipboard: Block | null = null;
 
 export type Anchor = 'start' | 'center' | 'end';
 
@@ -95,6 +124,11 @@ export class Editor {
   private pinch: Pinch | null = null;
   private hover = -1;
   private raf = 0;
+  private sel: Rect | null = null;
+  private float: Floating | null = null;
+  private selDrag: { r: number; c: number } | null = null;
+  private floatDrag: { dr: number; dc: number } | null = null;
+  private dashT = 0;
 
   constructor(canvas: HTMLCanvasElement, hooks: EditorHooks = {}) {
     this.cv = canvas;
@@ -112,6 +146,9 @@ export class Editor {
     this.reindex();
     this.hist = [];
     this.fut = [];
+    this.sel = null;
+    this.float = null;
+    this.hooks.onSelection?.();
     this.setPalette(palette);
     this.needFit = true;
     this.resize();
@@ -190,11 +227,13 @@ export class Editor {
 
   // ---------- налаштування ----------
   setTool(t: Tool): void {
+    if (t !== 'select') this.dropSelection();
     this.tool = t;
     this.updateCursor();
   }
 
   setMode(m: Mode): void {
+    if (m !== 'draw') this.dropSelection();
     this.mode = m;
     this.updateCursor();
     this.draw();
@@ -256,6 +295,10 @@ export class Editor {
   }
 
   undo(): boolean {
+    if (this.float) {
+      this.cancelFloat();
+      return true;
+    }
     const prev = this.hist.pop();
     if (!prev) return false;
     this.fut.push(this.state());
@@ -266,6 +309,7 @@ export class Editor {
   }
 
   redo(): boolean {
+    if (this.float) return false;
     const next = this.fut.pop();
     if (!next) return false;
     this.hist.push(this.state());
@@ -523,6 +567,350 @@ export class Editor {
     this.draw();
   }
 
+  // ---------- виділення, копіювання, вставка ----------
+  get hasSelection(): boolean {
+    return !!(this.sel || this.float);
+  }
+  get isFloating(): boolean {
+    return !!this.float;
+  }
+  get hasClipboard(): boolean {
+    return !!clipboard;
+  }
+
+  /** Клітинка під точкою без обмеження межами схеми (для виділення й перетягування). */
+  private rcAt(x: number, y: number): { r: number; c: number } {
+    const cs = this.cs;
+    const r = Math.floor((y - this.oy) / cs);
+    const c = Math.floor((x - this.ox - this.rowOffset(((r % 2) + 2) % 2)) / cs);
+    return { r, c };
+  }
+
+  private clampRC(p: { r: number; c: number }): { r: number; c: number } {
+    const { cols, rows } = this.scheme!;
+    return { r: Math.max(0, Math.min(rows - 1, p.r)), c: Math.max(0, Math.min(cols - 1, p.c)) };
+  }
+
+  private inRect(rc: { r: number; c: number }, q: Rect): boolean {
+    return rc.r >= q.r0 && rc.r <= q.r1 && rc.c >= q.c0 && rc.c <= q.c1;
+  }
+
+  private floatRect(): Rect | null {
+    const f = this.float;
+    return f ? { r0: f.r, c0: f.c, r1: f.r + f.h - 1, c1: f.c + f.w - 1 } : null;
+  }
+
+  private stickEnd(t: Stick): { r: number; c: number } {
+    return { r: t.dir === 'v' ? t.r + t.len - 1 : t.r, c: t.dir === 'h' ? t.c + t.len - 1 : t.c };
+  }
+
+  /** Вирізає з полотна (або лише копіює) вміст прямокутника. */
+  private extract(q: Rect, cut: boolean): Block {
+    const { cols } = this.scheme!;
+    const w = q.c1 - q.c0 + 1;
+    const h = q.r1 - q.r0 + 1;
+    const cells = new Uint16Array(w * h);
+    const sticks: Stick[] = [];
+    const inside = new Set<number>();
+    this.sticks.forEach((t, k) => {
+      const e = this.stickEnd(t);
+      if (this.inRect(t, q) && this.inRect(e, q)) {
+        inside.add(k);
+        sticks.push({ ...t, r: t.r - q.r0, c: t.c - q.c0 });
+      }
+    });
+    for (let r = q.r0; r <= q.r1; r++) {
+      for (let c = q.c0; c <= q.c1; c++) {
+        const i = r * cols + c;
+        const k = this.stickAt[i];
+        // паличка, що виходить за межі виділення, не копіюється
+        if (k >= 0 && !inside.has(k)) continue;
+        cells[(r - q.r0) * w + (c - q.c0)] = this.cells[i];
+        if (cut) this.cells[i] = 0;
+      }
+    }
+    if (cut) {
+      this.sticks = this.sticks.filter((_, k) => !inside.has(k));
+      this.reindex();
+    }
+    return { w, h, cells, sticks };
+  }
+
+  /** Піднімає виділене в плаваючий блок (перенесення або копія на місці). */
+  private lift(cut: boolean): boolean {
+    if (this.float) return true;
+    const q = this.sel;
+    if (!q) return false;
+    const snap = this.state();
+    const b = this.extract(q, cut);
+    this.float = { ...b, r: q.r0, c: q.c0, snap };
+    this.sel = null;
+    return true;
+  }
+
+  /** Кладе плаваючий блок на полотно; порожні клітинки блоку нічого не затирають. */
+  commitFloat(): void {
+    const f = this.float;
+    if (!f || !this.scheme) return;
+    const { cols, rows } = this.scheme;
+    this.float = null;
+    const stickCells = new Set<number>();
+    for (const t of f.sticks) {
+      for (let k = 0; k < t.len; k++) stickCells.add((t.dir === 'v' ? t.r + k : t.r) * f.w + (t.dir === 'h' ? t.c + k : t.c));
+    }
+    for (let y = 0; y < f.h; y++) {
+      for (let x = 0; x < f.w; x++) {
+        const v = f.cells[y * f.w + x];
+        if (!v || stickCells.has(y * f.w + x)) continue;
+        const r = f.r + y;
+        const c = f.c + x;
+        if (r < 0 || r >= rows || c < 0 || c >= cols) continue;
+        const i = r * cols + c;
+        if (this.stickAt[i] >= 0) this.removeStick(this.stickAt[i]);
+        this.cells[i] = v;
+      }
+    }
+    for (const t of f.sticks) {
+      const v = f.cells[t.r * f.w + t.c];
+      const r = f.r + t.r;
+      const c = f.c + t.c;
+      const e = this.stickEnd({ ...t, r, c });
+      if (v && r >= 0 && c >= 0 && e.r < rows && e.c < cols) this.placeStick(r, c, t.len, t.dir, v);
+    }
+    // вкладене лишається виділеним — його можна одразу посунути ще раз
+    const r0 = Math.max(0, f.r);
+    const c0 = Math.max(0, f.c);
+    const r1 = Math.min(rows - 1, f.r + f.h - 1);
+    const c1 = Math.min(cols - 1, f.c + f.w - 1);
+    this.sel = r0 <= r1 && c0 <= c1 ? { r0, c0, r1, c1 } : null;
+    this.hist.push(f.snap);
+    if (this.hist.length > MAX_HISTORY) this.hist.shift();
+    this.fut = [];
+    this.commitToScheme();
+    this.hooks.onSelection?.();
+    this.draw();
+  }
+
+  /** Скасовує вставку чи перенесення — полотно повертається до стану перед ними. */
+  cancelFloat(): void {
+    if (!this.float) return;
+    this.restore(this.float.snap);
+    this.float = null;
+    this.hooks.onSelection?.();
+    this.draw();
+  }
+
+  /** Кладе блок, якщо він висить, і знімає виділення. */
+  dropSelection(): void {
+    if (this.float) this.commitFloat();
+    if (this.sel) {
+      this.sel = null;
+      this.hooks.onSelection?.();
+      this.draw();
+    }
+  }
+
+  selectAll(): void {
+    if (!this.scheme) return;
+    if (this.float) this.commitFloat();
+    this.sel = { r0: 0, c0: 0, r1: this.scheme.rows - 1, c1: this.scheme.cols - 1 };
+    this.hooks.onSelection?.();
+    this.draw();
+  }
+
+  copy(): boolean {
+    const f = this.float;
+    if (f) clipboard = { w: f.w, h: f.h, cells: f.cells.slice(), sticks: f.sticks.map((t) => ({ ...t })) };
+    else if (this.sel) clipboard = this.extract(this.sel, false);
+    else return false;
+    this.hooks.onSelection?.();
+    return true;
+  }
+
+  cut(): boolean {
+    if (!this.copy()) return false;
+    this.deleteSelection();
+    return true;
+  }
+
+  /** Очищає виділене (або викидає плаваючий блок). */
+  deleteSelection(): boolean {
+    if (this.float) {
+      // блок уже вирізано з полотна — фіксуємо полотно без нього
+      const f = this.float;
+      this.float = null;
+      this.hist.push(f.snap);
+      this.fut = [];
+      this.commitToScheme();
+    } else if (this.sel) {
+      const q = this.sel;
+      this.snapshot();
+      const { cols } = this.scheme!;
+      // палички, які хоч частково потрапили у виділення, прибираються повністю
+      for (let k = this.sticks.length - 1; k >= 0; k--) {
+        if (this.cellsOf(this.sticks[k]).some((i) => this.inRect({ r: Math.floor(i / cols), c: i % cols }, q))) this.removeStick(k);
+      }
+      for (let r = q.r0; r <= q.r1; r++) for (let c = q.c0; c <= q.c1; c++) this.cells[r * cols + c] = 0;
+      this.commitToScheme();
+    } else return false;
+    this.sel = null;
+    this.hooks.onSelection?.();
+    this.draw();
+    return true;
+  }
+
+  /** Вставляє скопійоване: блок з'являється у виділенні або в лівому верхньому куті видимої частини. */
+  paste(): boolean {
+    if (!clipboard || !this.scheme) return false;
+    if (this.float) this.commitFloat();
+    const { cols, rows } = this.scheme;
+    const at = this.sel ? { r: this.sel.r0, c: this.sel.c0 } : this.clampRC({ r: Math.ceil(-this.oy / this.cs), c: Math.ceil(-this.ox / this.cs) });
+    const r = Math.max(0, Math.min(at.r, rows - clipboard.h));
+    const c = Math.max(0, Math.min(at.c, cols - clipboard.w));
+    this.float = {
+      w: clipboard.w, h: clipboard.h, cells: clipboard.cells.slice(), sticks: clipboard.sticks.map((t) => ({ ...t })),
+      r, c, snap: this.state(),
+    };
+    this.sel = null;
+    this.hooks.onSelection?.();
+    this.draw();
+    return true;
+  }
+
+  /** Віддзеркалює виділене: зліва направо (x) або згори донизу (y). */
+  flip(axis: 'x' | 'y'): boolean {
+    if (!this.float && !this.lift(true)) return false;
+    const f = this.float!;
+    const out = new Uint16Array(f.w * f.h);
+    for (let y = 0; y < f.h; y++) {
+      for (let x = 0; x < f.w; x++) {
+        const nx = axis === 'x' ? f.w - 1 - x : x;
+        const ny = axis === 'y' ? f.h - 1 - y : y;
+        out[ny * f.w + nx] = f.cells[y * f.w + x];
+      }
+    }
+    f.cells = out;
+    f.sticks = f.sticks.map((t) => {
+      if (axis === 'x') return { ...t, c: t.dir === 'h' ? f.w - t.c - t.len : f.w - 1 - t.c };
+      return { ...t, r: t.dir === 'v' ? f.h - t.r - t.len : f.h - 1 - t.r };
+    });
+    this.hooks.onSelection?.();
+    this.draw();
+    return true;
+  }
+
+  private selectDown(p: Point, e: PointerEvent): void {
+    const rc = this.rcAt(p.x, p.y);
+    const fr = this.floatRect();
+    if (fr) {
+      if (this.inRect(rc, fr)) {
+        this.floatDrag = { dr: rc.r - this.float!.r, dc: rc.c - this.float!.c };
+        return;
+      }
+      this.commitFloat();
+      return;
+    }
+    if (this.sel && this.inRect(rc, this.sel)) {
+      // тягнемо виділене: переносимо, а з Alt (або Ctrl) — копіюємо
+      this.lift(!(e.altKey || e.ctrlKey || e.metaKey));
+      this.floatDrag = { dr: rc.r - this.float!.r, dc: rc.c - this.float!.c };
+      this.hooks.onSelection?.();
+      this.draw();
+      return;
+    }
+    const s = this.clampRC(rc);
+    this.selDrag = s;
+    this.sel = { r0: s.r, c0: s.c, r1: s.r, c1: s.c };
+    this.hooks.onSelection?.();
+    this.draw();
+  }
+
+  private selectMove(p: Point): boolean {
+    if (this.selDrag) {
+      const a = this.selDrag;
+      const b = this.clampRC(this.rcAt(p.x, p.y));
+      const q = { r0: Math.min(a.r, b.r), c0: Math.min(a.c, b.c), r1: Math.max(a.r, b.r), c1: Math.max(a.c, b.c) };
+      const old = this.sel;
+      if (!old || old.r0 !== q.r0 || old.c0 !== q.c0 || old.r1 !== q.r1 || old.c1 !== q.c1) {
+        this.sel = q;
+        this.draw();
+      }
+      return true;
+    }
+    if (this.floatDrag && this.float) {
+      const { cols, rows } = this.scheme!;
+      const rc = this.rcAt(p.x, p.y);
+      const f = this.float;
+      // блок лишається в межах полотна, щоб нічого не обрізалося (більший за полотно — вирівнюється по краю)
+      const fit = (v: number, size: number, n: number) => Math.max(Math.min(0, n - size), Math.min(Math.max(0, n - size), v));
+      const r = fit(rc.r - this.floatDrag.dr, f.h, rows);
+      const c = fit(rc.c - this.floatDrag.dc, f.w, cols);
+      if (r !== f.r || c !== f.c) {
+        f.r = r;
+        f.c = c;
+        this.draw();
+      }
+      return true;
+    }
+    return false;
+  }
+
+  private selectUp(): boolean {
+    if (!this.selDrag && !this.floatDrag) return false;
+    this.selDrag = null;
+    this.floatDrag = null;
+    this.hooks.onSelection?.();
+    return true;
+  }
+
+  private drawSelection(g: CanvasRenderingContext2D, ox: number, oy: number, cs: number): void {
+    const { cols, rows } = this.scheme!;
+    const f = this.float;
+    if (f) {
+      const px = cs * this.dpr;
+      const stickCells = new Set<number>();
+      for (const t of f.sticks) {
+        for (let k = 0; k < t.len; k++) stickCells.add((t.dir === 'v' ? t.r + k : t.r) * f.w + (t.dir === 'h' ? t.c + k : t.c));
+      }
+      g.globalAlpha = 0.92;
+      for (let y = 0; y < f.h; y++) {
+        const r = f.r + y;
+        if (r < 0 || r >= rows) continue;
+        for (let x = 0; x < f.w; x++) {
+          const c = f.c + x;
+          const v = f.cells[y * f.w + x];
+          if (!v || c < 0 || c >= cols || stickCells.has(y * f.w + x)) continue;
+          const col = this.byId.get(v);
+          if (col) g.drawImage(beadSprite(col, px), ox + this.rowOffset(r) + c * cs, oy + r * cs, cs, cs);
+        }
+      }
+      for (const t of f.sticks) {
+        const col = this.byId.get(f.cells[t.r * f.w + t.c]);
+        const r = f.r + t.r;
+        if (!col || r < 0 || r >= rows) continue;
+        drawStick(g, ox + this.rowOffset(r) + (f.c + t.c) * cs, oy + r * cs, t.dir === 'h' ? t.len * cs : cs, t.dir === 'v' ? t.len * cs : cs, col, cs);
+      }
+      g.globalAlpha = 1;
+    }
+    const q = this.floatRect() ?? this.sel;
+    if (!q) return;
+    const x = ox + q.c0 * cs;
+    const y = oy + q.r0 * cs;
+    const w = (q.c1 - q.c0 + 1) * cs + (this.isBrick ? cs / 2 : 0);
+    const h = (q.r1 - q.r0 + 1) * cs;
+    g.fillStyle = f ? 'rgba(85,117,113,0.08)' : 'rgba(85,117,113,0.14)';
+    g.fillRect(x, y, w, h);
+    g.lineWidth = 1.5;
+    g.strokeStyle = '#fff';
+    g.setLineDash([]);
+    g.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
+    g.strokeStyle = '#2F4F4B';
+    g.setLineDash([5, 4]);
+    g.lineDashOffset = -this.dashT;
+    g.strokeRect(x + 0.75, y + 0.75, w - 1.5, h - 1.5);
+    g.setLineDash([]);
+  }
+
   // ---------- ввід ----------
   private bind(): void {
     const cv = this.cv;
@@ -556,6 +944,8 @@ export class Editor {
         this.stroke = null;
         this.draw();
       }
+      this.selDrag = null;
+      this.floatDrag = null;
       const [a, b] = [...this.pointers.values()];
       this.pinch = {
         d: Math.hypot(a.x - b.x, a.y - b.y),
@@ -588,6 +978,7 @@ export class Editor {
       return;
     }
 
+    if (this.tool === 'select') return this.selectDown(p, e);
     const i = this.cellAt(p.x, p.y);
     if (i < 0) {
       this.pan = { x: p.x, y: p.y, ox: this.ox, oy: this.oy };
@@ -634,6 +1025,7 @@ export class Editor {
       this.draw();
       return;
     }
+    if (this.selectMove(p)) return;
     if (this.stroke) {
       const i = this.cellAt(p.x, p.y);
       if (i >= 0 && i !== this.stroke.last) {
@@ -641,6 +1033,11 @@ export class Editor {
         this.stroke.last = i;
         this.draw();
       }
+      return;
+    }
+    if (e.pointerType === 'mouse' && this.tool === 'select' && this.mode === 'draw') {
+      const q = this.floatRect() ?? this.sel;
+      this.cv.style.cursor = q && this.inRect(this.rcAt(p.x, p.y), q) ? 'move' : 'crosshair';
       return;
     }
     if (e.pointerType === 'mouse') {
@@ -668,6 +1065,7 @@ export class Editor {
       this.pan = null;
       this.updateCursor();
     }
+    if (this.selectUp()) return;
     if (this.stroke) {
       const st = this.stroke;
       this.stroke = null;
@@ -850,7 +1248,7 @@ export class Editor {
     }
 
     // підсвітка клітинки під курсором
-    if (this.hover >= 0 && this.mode === 'draw' && !this.stroke && this.tool !== 'hand') {
+    if (this.hover >= 0 && this.mode === 'draw' && !this.stroke && this.tool !== 'hand' && this.tool !== 'select') {
       const cellsHi = this.footprint(this.hover);
       const r = Math.floor(cellsHi[0] / cols);
       const c = cellsHi[0] % cols;
@@ -860,6 +1258,8 @@ export class Editor {
       g.lineWidth = 1.5;
       g.strokeRect(ox + this.rowOffset(r) + c * cs + 0.75, oy + r * cs + 0.75, (horiz ? n : 1) * cs - 1.5, (horiz ? 1 : n) * cs - 1.5);
     }
+
+    if (this.mode === 'draw') this.drawSelection(g, ox, oy, cs);
 
     // номери рядів
     const step = cs >= 11 ? 1 : cs >= 6 ? 5 : 10;

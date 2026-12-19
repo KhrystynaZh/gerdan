@@ -4,7 +4,7 @@ export type Finish = 'opaque' | 'pearl' | 'silver_lined' | 'matte' | 'metallic' 
 export type ColorGroup = 'white' | 'black' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'brown' | 'gold_silver';
 export type Layout = 'square' | 'brick';
 export type CanvasBg = 'light' | 'dark' | 'grey';
-export type Tool = 'pencil' | 'fill' | 'picker' | 'eraser' | 'hand';
+export type Tool = 'pencil' | 'fill' | 'picker' | 'eraser' | 'hand' | 'select';
 export type Mode = 'draw' | 'track';
 
 /** Колір бісеру в палітрі користувача. id = 0 зарезервовано для порожньої клітинки. */

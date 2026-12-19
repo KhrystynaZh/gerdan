@@ -100,9 +100,12 @@ const isBugle = (c?: Pick<BeadColor, 'shape'>) => c?.shape === 'bugle';
 const stickLen = (c: Pick<BeadColor, 'length'>) => Math.max(2, Math.min(5, c.length ?? 2));
 
 /** Зразок кольору: кружечок для бісеринки, видовжений — для палички. */
-function swatch(c: Pick<BeadColor, 'hex' | 'finish' | 'hexCore' | 'shape'> | undefined, size = ''): HTMLElement {
+function swatch(c: Pick<BeadColor, 'hex' | 'finish' | 'hexCore' | 'shape' | 'length'> | undefined, size = ''): HTMLElement {
   return h('span', {
     class: `sw${size ? ' ' + size : ''}${isBugle(c) ? ' stick' : ''}`,
+    // довжина палички в клітинках — позначка біля зразка
+    'data-len': c && isBugle(c) ? String(stickLen(c)) : undefined,
+    title: c && isBugle(c) ? `Паличка на ${stickLen(c)} клітинки` : undefined,
     style: c ? `background:${swatchCss(c)}` : 'background:#EEF1F0',
   });
 }
@@ -421,6 +424,7 @@ const editor = new Editor($<HTMLCanvasElement>('#board'), {
     toast(`Колір ${colorById(id)?.code ?? ''} обрано`);
   },
   onLineSelect: (i) => setTrackLine(i),
+  onSelection: () => updateSelBar(),
   onZoom: (z) => {
     $<HTMLInputElement>('#zoom-range').value = String(z);
     $('#zoom-label').textContent = z + '%';
@@ -454,13 +458,53 @@ function setTool(t: Tool): void {
     b.classList.toggle('on', b.dataset.tool === t);
     b.setAttribute('aria-pressed', String(b.dataset.tool === t));
   });
+  updateSelBar();
 }
+
+// ---------- виділення ----------
+function updateSelBar(): void {
+  const bar = $('#sel-bar');
+  bar.hidden = editor.tool !== 'select';
+  if (bar.hidden) return;
+  const has = editor.hasSelection;
+  const floating = editor.isFloating;
+  $('#sel-hint').textContent = floating
+    ? 'Перетягніть блок на місце й натисніть «Готово»'
+    : has
+      ? 'Тягніть виділене, щоб перенести (з Alt — копія)'
+      : 'Проведіть по схемі, щоб виділити прямокутник';
+  for (const id of ['#sel-copy', '#sel-cut', '#sel-flip-x', '#sel-flip-y', '#sel-delete']) $<HTMLButtonElement>(id).disabled = !has;
+  $<HTMLButtonElement>('#sel-paste').disabled = !editor.hasClipboard;
+  $('#sel-cancel').hidden = !floating;
+  $('#sel-done').hidden = !floating;
+}
+
+function copySelection(): boolean {
+  if (!editor.copy()) return false;
+  toast('Скопійовано. Ctrl+V або кнопка «Вставити» — щоб вставити');
+  return true;
+}
+function pasteClipboard(): boolean {
+  if (!editor.hasClipboard) return false;
+  if (editor.tool !== 'select') setTool('select');
+  return editor.paste();
+}
+$('#sel-copy').addEventListener('click', copySelection);
+$('#sel-cut').addEventListener('click', () => editor.cut());
+$('#sel-paste').addEventListener('click', pasteClipboard);
+$('#sel-flip-x').addEventListener('click', () => editor.flip('x'));
+$('#sel-flip-y').addEventListener('click', () => editor.flip('y'));
+$('#sel-delete').addEventListener('click', () => editor.deleteSelection());
+$('#sel-cancel').addEventListener('click', () => editor.cancelFloat());
+$('#sel-done').addEventListener('click', () => editor.commitFloat());
 
 function selectColor(id: number): void {
   editor.color = id;
   const c = colorById(id);
   $('#cur-swatch').style.background = c ? swatchCss(c) : '';
   $('#cur-swatch').classList.toggle('stick', isBugle(c));
+  if (c && isBugle(c)) $('#cur-swatch').dataset.len = String(stickLen(c));
+  else delete $('#cur-swatch').dataset.len;
   updateStickDir();
   $('#cur-code').textContent = c ? c.code : '';
   $$('#color-list .color-row').forEach((r) => r.classList.toggle('on', Number(r.dataset.id) === id));
@@ -803,11 +847,12 @@ $('#btn-export-one').addEventListener('click', () => current && downloadJson([cu
 $('#btn-pdf').addEventListener('click', printScheme);
 
 // клавіатура
-const KEYS: Record<string, Tool> = { b: 'pencil', g: 'fill', i: 'picker', e: 'eraser', h: 'hand' };
+const KEYS: Record<string, Tool> = { b: 'pencil', g: 'fill', i: 'picker', e: 'eraser', h: 'hand', m: 'select' };
 window.addEventListener('keydown', (e) => {
   if ($('#screen-editor').hidden || $<HTMLDialogElement>('#dialog').open || !current) return;
   if ((e.target as Element).closest('input, textarea, select')) return;
-  const k = e.key.toLowerCase();
+  // літери беремо з фізичної клавіші, щоб скорочення працювали й в українській розкладці
+  const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
   if ((e.ctrlKey || e.metaKey) && k === 'z') {
     e.preventDefault();
     if (e.shiftKey) editor.redo();
@@ -815,6 +860,9 @@ window.addEventListener('keydown', (e) => {
   } else if ((e.ctrlKey || e.metaKey) && k === 'y') {
     e.preventDefault();
     editor.redo();
+  } else if ((e.ctrlKey || e.metaKey) && editor.mode === 'draw' && ['c', 'x', 'v', 'a'].includes(k)) {
+    const done = k === 'c' ? copySelection() : k === 'x' ? editor.cut() : k === 'v' ? pasteClipboard() : (setTool('select'), editor.selectAll(), true);
+    if (done) e.preventDefault();
   } else if (e.ctrlKey || e.metaKey || e.altKey) {
     return;
   } else if (KEYS[k] && editor.mode === 'draw') setTool(KEYS[k]);
@@ -823,6 +871,12 @@ window.addEventListener('keydown', (e) => {
     editor.spaceHeld = true;
     editor.updateCursor();
   } else if (k === 'r' && editor.mode === 'draw') toggleStickDir();
+  else if (editor.tool === 'select' && (k === 'delete' || k === 'backspace')) {
+    if (editor.deleteSelection()) e.preventDefault();
+  } else if (editor.tool === 'select' && k === 'escape') {
+    if (editor.isFloating) editor.cancelFloat();
+    else editor.dropSelection();
+  } else if (editor.tool === 'select' && k === 'enter') editor.commitFloat();
   else if (k === '+' || k === '=') editor.setZoom(editor.zoom * 1.25);
   else if (k === '-') editor.setZoom(editor.zoom / 1.25);
   else if (k === '0') editor.fit();
