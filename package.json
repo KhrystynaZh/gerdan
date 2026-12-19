@@ -1,0 +1,11 @@
+{
+  "name": "gerdan",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Gerdan — редактор схем для плетіння з бісеру (веб-версія)",
+  "type": "module",
+  "scripts": {
+    "start": "node tools/serve.mjs"
+  },
+  "author": "Kida Lemberg"
+}

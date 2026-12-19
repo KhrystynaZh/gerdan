@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gerdan — схеми з бісеру</title>
+  <meta name="description" content="Gerdan — редактор схем для плетіння з бісеру: квадратна сітка та цегляна кладка, палітра наявного бісеру, режим плетіння.">
+  <meta name="theme-color" content="#F3F4F2">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></symbol>
+      <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+      <symbol id="i-fill" viewBox="0 0 24 24"><path d="M4.5 11.5L11 5l7 7-6.5 6.5a2 2 0 0 1-2.8 0l-4.2-4.2a2 2 0 0 1 0-2.8z"/><path d="M4.5 12h13"/><path d="M20 15s1.5 2 1.5 3a1.5 1.5 0 0 1-3 0c0-1 1.5-3 1.5-3z"/></symbol>
+      <symbol id="i-picker" viewBox="0 0 24 24"><path d="M14 4.5l5.5 5.5-2 2L12 6.5z"/><path d="M13 8l-8 8v3h3l8-8"/></symbol>
+      <symbol id="i-eraser" viewBox="0 0 24 24"><path d="M8 20h12"/><path d="M4 15l9-9 6 6-7 7H8z"/><path d="M9 10l6 6"/></symbol>
+      <symbol id="i-symv" viewBox="0 0 24 24"><path d="M12 3v18" stroke-dasharray="2 2.5"/><path d="M9 7l-5 5 5 5z"/><path d="M15 7l5 5-5 5z"/></symbol>
+      <symbol id="i-symh" viewBox="0 0 24 24"><path d="M3 12h18" stroke-dasharray="2 2.5"/><path d="M7 9l5-5 5 5z"/><path d="M7 15l5 5 5-5z"/></symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 10h16M4 15h16M10 4v16M15 4v16"/></symbol>
+      <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 13V6a1.5 1.5 0 0 1 3 0v6M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7c0 4-2.5 7-6 7-3 0-4.5-1.5-6-4l-1.8-3a1.4 1.4 0 0 1 2.3-1.6L8 13"/></symbol>
+      <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></symbol>
+      <symbol id="i-palette" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="9" cy="10" r="1.2"/><circle cx="14" cy="9" r="1.2"/><circle cx="15" cy="14" r="1.2"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+      <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 8h13l-3-3M17 16H4l3 3"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+      <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+      <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 9.5 4.3 4.3 0 0 0 7 18z"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7 9l5-5 5 5M5 20h14"/></symbol>
+      <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></symbol>
+      <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></symbol>
+    </defs>
+  </svg>
+
+  <div id="app">
+    <!-- Галерея -->
+    <section class="screen" id="screen-gallery" hidden>
+      <header class="topbar">
+        <a class="brand" href="#/" aria-label="Gerdan — головна">
+          <img src="icons/icon-192.png" alt="" width="36" height="36">
+          <span>Gerdan</span>
+        </a>
+        <div class="spacer"></div>
+        <button class="pill" id="btn-import"><svg class="ic"><use href="#i-upload"/></svg>Імпорт</button>
+        <button class="pill" id="btn-export-all"><svg class="ic"><use href="#i-download"/></svg>Експорт усіх</button>
+        <button class="pill" data-go="#/palette"><svg class="ic"><use href="#i-palette"/></svg>Моя палітра</button>
+      </header>
+      <main class="gallery">
+        <div class="gallery-head">
+          <h1>Мої схеми</h1>
+          <p class="muted" id="storage-note">Схеми зберігаються в цьому браузері. Щоб перенести їх на планшет, скористайтеся експортом у файл.</p>
+        </div>
+        <div class="cards" id="scheme-cards"></div>
+      </main>
+    </section>
+
+    <!-- Майстер нової схеми -->
+    <section class="screen" id="screen-wizard" hidden>
+      <header class="topbar">
+        <a class="ib" href="#/" aria-label="Назад до галереї"><svg class="ic"><use href="#i-back"/></svg></a>
+        <h1 class="title">Нова схема</h1>
+      </header>
+      <main class="wizard">
+        <form id="wizard-form" class="wizard-main">
+          <label class="field">Назва
+            <input class="fld" name="name" value="Нова схема" maxlength="60" required>
+          </label>
+          <fieldset>
+            <legend class="lbl">1 · Розкладка</legend>
+            <div class="layout-cards">
+              <label class="layout-card">
+                <input type="radio" name="layout" value="square">
+                <span class="layout-art square" aria-hidden="true"></span>
+                <b>Квадратна сітка</b>
+                <span class="muted">Square / Loom. Прямі ряди й стовпчики — ткацтво на верстаті, вишивка, квадратний джгут.</span>
+              </label>
+              <label class="layout-card">
+                <input type="radio" name="layout" value="brick" checked>
+                <span class="layout-art brick" aria-hidden="true"></span>
+                <b>Цегляна кладка / Пейот</b>
+                <span class="muted">Brick / Peyote. Кожен другий ряд зміщено на пів намистини — сережки, браслети, ґердани.</span>
+              </label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="lbl">2 · Розмір полотна (намистини)</legend>
+            <div class="size-row">
+              <label class="field small">Ширина<input class="fld" type="number" name="cols" min="3" max="200" value="30" required></label>
+              <span class="muted">×</span>
+              <label class="field small">Висота<input class="fld" type="number" name="rows" min="3" max="300" value="50" required></label>
+              <div class="chips" id="size-presets"></div>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend class="lbl">3 · Фон канви</legend>
+            <div class="chips" id="bg-options"></div>
+            <p class="muted">Нейтральний сірий допомагає побачити білий і прозорий бісер.</p>
+          </fieldset>
+        </form>
+        <aside class="card wizard-side">
+          <h2>Підсумок</h2>
+          <canvas id="wizard-preview" width="280" height="200" aria-label="Попередній перегляд розкладки"></canvas>
+          <dl class="summary" id="wizard-summary"></dl>
+          <button class="pri" type="submit" form="wizard-form">Створити схему</button>
+        </aside>
+      </main>
+    </section>
+
+    <!-- Редактор -->
+    <section class="screen" id="screen-editor" hidden>
+      <header class="topbar">
+        <a class="ib" href="#/" aria-label="До галереї"><svg class="ic"><use href="#i-back"/></svg></a>
+        <img src="icons/icon-192.png" alt="" width="32" height="32" class="logo-sm">
+        <div class="doc-title">
+          <input id="scheme-name" class="name-input" aria-label="Назва схеми" maxlength="60">
+          <span class="chip" id="scheme-meta"></span>
+        </div>
+        <div class="seg" role="tablist" aria-label="Режим">
+          <button role="tab" id="mode-draw" aria-selected="true">Малювання</button>
+          <button role="tab" id="mode-track" aria-selected="false">Плетіння</button>
+        </div>
+        <div class="spacer"></div>
+        <span class="save-state" id="save-state"><svg class="ic"><use href="#i-check"/></svg><span>Збережено</span></span>
+        <button class="pill" id="btn-export-one" title="Зберегти файл схеми"><svg class="ic"><use href="#i-download"/></svg><span class="hide-sm">Файл</span></button>
+        <button class="pill" id="btn-pdf"><svg class="ic"><use href="#i-pdf"/></svg>PDF</button>
+      </header>
+
+      <div class="toolbar-wrap" id="toolbar-wrap">
+        <div class="toolbar card" role="toolbar" aria-label="Інструменти">
+          <button class="ib tool" data-tool="pencil" aria-label="Пензель (B)" title="Пензель (B)"><svg class="ic"><use href="#i-pencil"/></svg></button>
+          <button class="ib tool" data-tool="fill" aria-label="Заливка (G)" title="Заливка (G)"><svg class="ic"><use href="#i-fill"/></svg></button>
+          <button class="ib tool" data-tool="picker" aria-label="Піпетка (I)" title="Піпетка (I)"><svg class="ic"><use href="#i-picker"/></svg></button>
+          <button class="ib tool" data-tool="eraser" aria-label="Гумка (E)" title="Гумка (E)"><svg class="ic"><use href="#i-eraser"/></svg></button>
+          <span class="sep"></span>
+          <button class="ib" id="sym-v" aria-pressed="false" aria-label="Симетрія по вертикалі" title="Симетрія по вертикалі"><svg class="ic"><use href="#i-symv"/></svg></button>
+          <button class="ib" id="sym-h" aria-pressed="false" aria-label="Симетрія по горизонталі" title="Симетрія по горизонталі"><svg class="ic"><use href="#i-symh"/></svg></button>
+          <span class="sep"></span>
+          <button class="ib" id="btn-undo" aria-label="Скасувати (Ctrl+Z)" title="Скасувати (Ctrl+Z)"><svg class="ic"><use href="#i-undo"/></svg></button>
+          <button class="ib" id="btn-redo" aria-label="Повторити (Ctrl+Shift+Z)" title="Повторити (Ctrl+Shift+Z)"><svg class="ic"><use href="#i-redo"/></svg></button>
+          <span class="sep"></span>
+          <button class="ib" id="btn-grid" aria-pressed="true" aria-label="Лінії сітки" title="Лінії сітки"><svg class="ic"><use href="#i-grid"/></svg></button>
+          <button class="ib" id="btn-clear" aria-label="Очистити полотно" title="Очистити полотно"><svg class="ic"><use href="#i-trash"/></svg></button>
+        </div>
+      </div>
+
+      <div class="workspace" id="workspace">
+        <div class="rail card">
+          <button class="ib tool" data-tool="hand" aria-label="Переміщення (H або пробіл)" title="Переміщення (H або пробіл)"><svg class="ic"><use href="#i-hand"/></svg></button>
+          <span class="rule"></span>
+          <span class="sw sw-lg" id="cur-swatch" title="Поточний колір"></span>
+          <span class="tiny" id="cur-code"></span>
+          <span class="rule"></span>
+          <span class="tiny">Всього</span>
+          <b id="total-beads">0</b>
+          <span class="rule"></span>
+          <button class="ib" id="btn-swap" aria-label="Перенести палітру на інший бік" title="Палітра ліворуч / праворуч"><svg class="ic"><use href="#i-swap"/></svg></button>
+        </div>
+
+        <div class="stage">
+          <div class="canvas-host"><canvas id="board"></canvas></div>
+          <div class="statusbar card">
+            <span id="st-size"></span>
+            <span class="bar-sep">|</span>
+            <span id="st-colors"></span>
+            <span class="bar-sep">|</span>
+            <button class="ib sm" id="zoom-out" aria-label="Зменшити"><svg class="ic"><use href="#i-minus"/></svg></button>
+            <input type="range" id="zoom-range" min="25" max="400" step="5" aria-label="Масштаб">
+            <button class="ib sm" id="zoom-in" aria-label="Збільшити"><svg class="ic"><use href="#i-plus"/></svg></button>
+            <span id="zoom-label" class="num">100%</span>
+            <button class="ib sm" id="zoom-fit" aria-label="Вмістити схему" title="Вмістити (0)"><svg class="ic"><use href="#i-fit"/></svg></button>
+          </div>
+        </div>
+
+        <aside class="panel card" id="panel">
+          <div id="panel-colors">
+            <div class="panel-head">
+              <h2>Мої кольори</h2>
+              <button class="switch" role="switch" aria-checked="true" id="only-stock">В наявності<span class="track"><span class="knob"></span></span></button>
+            </div>
+            <label class="search">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
+              <input class="fld" id="color-search" placeholder="Пошук / код…" aria-label="Пошук кольору">
+            </label>
+            <div class="color-list" id="color-list"></div>
+            <div class="panel-foot">
+              <a class="pri block" href="#/palette"><svg class="ic"><use href="#i-plus"/></svg>Додати колір</a>
+            </div>
+          </div>
+          <div id="panel-track" hidden>
+            <div class="panel-head">
+              <h2>Плетіння</h2>
+              <span class="muted" id="track-done"></span>
+            </div>
+            <div class="progress"><span id="track-bar"></span></div>
+            <div class="row-box">
+              <div class="row-nav">
+                <button class="ib" id="row-prev" aria-label="Попередній ряд"><svg class="ic"><use href="#i-left"/></svg></button>
+                <div class="row-num"><span class="lbl">Поточний ряд</span><b id="row-num">1</b></div>
+                <button class="ib" id="row-next" aria-label="Наступний ряд"><svg class="ic"><use href="#i-right"/></svg></button>
+              </div>
+              <span class="lbl" id="row-label">Послідовність</span>
+              <div class="runs" id="row-runs"></div>
+            </div>
+            <button class="pri block" id="row-mark"><svg class="ic"><use href="#i-check"/></svg><span>Ряд сплетено</span></button>
+            <span class="lbl">Витрата бісеру</span>
+            <div class="usage" id="usage"></div>
+            <button class="link" id="track-reset">Скинути прогрес</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- Моя палітра -->
+    <section class="screen" id="screen-palette" hidden>
+      <header class="topbar">
+        <button class="ib" id="palette-back" aria-label="Назад"><svg class="ic"><use href="#i-back"/></svg></button>
+        <h1 class="title">Моя палітра</h1>
+        <span class="muted" id="palette-count"></span>
+        <div class="spacer"></div>
+        <div class="chips" id="finish-filter"></div>
+        <button class="switch" role="switch" aria-checked="false" id="palette-only-stock">Тільки в наявності<span class="track"><span class="knob"></span></span></button>
+      </header>
+      <main class="palette-screen">
+        <div class="palette-grid" id="palette-grid"></div>
+        <form class="card add-color" id="add-color">
+          <h2 id="add-title">Новий колір</h2>
+          <div class="add-top">
+            <span class="sw sw-xl" id="add-swatch"></span>
+            <label class="field grow">Колір<input type="color" name="hex" value="#7a9e9f" class="color-input"></label>
+            <button type="button" class="ib outlined" id="btn-camera" aria-label="Підібрати колір з фото" title="Підібрати колір з фото"><svg class="ic"><use href="#i-picker"/></svg></button>
+            <input type="file" accept="image/*" capture="environment" id="camera-file" hidden>
+          </div>
+          <div class="two">
+            <label class="field">Виробник
+              <input class="fld" name="brand" list="brands" value="Preciosa" required>
+              <datalist id="brands"><option value="Preciosa"><option value="Miyuki"><option value="Toho"><option value="Matubo"></datalist>
+            </label>
+            <label class="field">Код<input class="fld" name="code" placeholder="37100" required></label>
+          </div>
+          <p class="muted hint" id="catalog-hint" aria-live="polite"></p>
+          <label class="field">Назва<input class="fld" name="name" placeholder="Напр. сірий туман"></label>
+          <div class="two">
+            <label class="field">Покриття
+              <select class="fld" name="finish">
+                <option value="glossy">Глянцевий</option>
+                <option value="matte">Матовий</option>
+                <option value="transparent">Прозорий</option>
+                <option value="metallic">Металік</option>
+              </select>
+            </label>
+            <label class="field">Кількість, шт<input class="fld" type="number" name="qty" min="0" value="100"></label>
+          </div>
+          <div class="add-actions">
+            <button type="button" class="pill" id="add-cancel" hidden>Скасувати</button>
+            <button class="pri grow" type="submit" id="add-submit"><svg class="ic"><use href="#i-plus"/></svg><span>Додати до палітри</span></button>
+          </div>
+          <div id="photo-picker" hidden>
+            <p class="muted">Торкніться фото там, де бісер, щоб узяти колір.</p>
+            <canvas id="photo-canvas"></canvas>
+          </div>
+        </form>
+      </main>
+    </section>
+  </div>
+
+  <dialog id="dialog" class="card">
+    <form method="dialog">
+      <h2 id="dlg-title"></h2>
+      <p id="dlg-text"></p>
+      <div class="dlg-actions" id="dlg-actions"></div>
+    </form>
+  </dialog>
+
+  <input type="file" id="import-file" accept=".json,.gerdan,application/json" hidden>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="print-area" aria-hidden="true"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

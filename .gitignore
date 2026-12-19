@@ -1,0 +1,6 @@
+node_modules/
+.claude/
+.DS_Store
+Thumbs.db
+# макет-прототип для Claude Design (не частина застосунку)
+prototype/
