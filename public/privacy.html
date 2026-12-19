@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Політика конфіденційності — Gerdan</title>
+  <link rel="icon" href="icons/favicon-32.png">
+  <style>
+    body { font: 16px/1.6 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; color: #1E2422; background: #F3F4F2; margin: 0; }
+    main { max-width: 720px; margin: 0 auto; padding: 32px 20px 64px; }
+    header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    header img { border-radius: 10px; }
+    header a { color: inherit; text-decoration: none; font-weight: 700; font-size: 20px; }
+    h1 { font-size: 28px; line-height: 1.25; margin: 0 0 4px; }
+    h2 { font-size: 19px; margin: 28px 0 6px; }
+    .muted { color: #5F6B68; font-size: 14px; }
+    a { color: #3E5F5B; }
+    hr { border: 0; border-top: 1px solid #D5DBD9; margin: 40px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <header><img src="icons/icon-192.png" alt="" width="40" height="40"><a href="./">Gerdan</a></header>
+
+  <h1>Політика конфіденційності</h1>
+  <p class="muted">Оновлено 19 грудня 2026 р.</p>
+
+  <p>Gerdan — безкоштовний вебзастосунок для створення схем з бісеру. У нього немає власного сервера, бази даних, реклами чи аналітики.</p>
+
+  <h2>Що зберігається і де</h2>
+  <p>Ваші схеми, палітра бісеру й налаштування зберігаються у сховищі вашого браузера (localStorage) на вашому пристрої. Розробник Gerdan не має до них доступу.</p>
+
+  <h2>Вхід через Google і Google Диск</h2>
+  <p>Вхід через Google необов'язковий. Він потрібен лише для синхронізації схем між вашими пристроями. Якщо ви входите:</p>
+  <ul>
+    <li>Gerdan просить тільки дозвіл <code>drive.file</code>. Він дає доступ лише до файлів, які створив сам Gerdan, а не до решти вашого Диска.</li>
+    <li>Ваші схеми й палітра записуються у файл <code>Gerdan/gerdan-sync.json</code> на <strong>вашому</strong> Google Диску.</li>
+    <li>Ваше ім'я, адреса пошти й фото профілю показуються лише у вашому браузері, щоб було видно, яким акаунтом ви увійшли.</li>
+    <li>Браузер звертається до Google напряму. Дані не проходять через сервери розробника й не передаються третім особам.</li>
+  </ul>
+  <p>Використання даних, отриманих через API Google, відповідає <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, зокрема вимогам щодо обмеженого використання (Limited Use).</p>
+
+  <h2>Як видалити дані</h2>
+  <ul>
+    <li>Дані в браузері: видаліть схеми в застосунку або очистіть дані сайту в налаштуваннях браузера.</li>
+    <li>Дані на Google Диску: видаліть папку «Gerdan» на своєму Диску.</li>
+    <li>Доступ Gerdan до вашого акаунта: натисніть «Вийти» в меню акаунта або відкличте доступ на сторінці <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+  </ul>
+
+  <h2>Контакти</h2>
+  <p>Питання й пропозиції залишайте на сторінці проєкту на GitHub: <a href="https://github.com/KhrystynaZh/gerdan/issues">github.com/KhrystynaZh/gerdan/issues</a>.</p>
+
+  <hr>
+
+  <h1 lang="en">Privacy Policy</h1>
+  <div lang="en">
+    <p>Gerdan is a free web app for designing bead patterns. It has no server, database, ads or analytics. Your patterns, bead palette and settings are stored in your browser's local storage on your device.</p>
+    <p>Signing in with Google is optional and only used to sync your patterns across your devices. Gerdan requests only the <code>drive.file</code> scope, which gives access solely to files Gerdan itself created. Your data is saved to <code>Gerdan/gerdan-sync.json</code> in your own Google Drive. Your name, email and profile photo are shown only in your browser. The browser talks to Google directly; no data passes through the developer's servers or is shared with third parties.</p>
+    <p>Gerdan's use of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+    <p>To delete your data, remove the "Gerdan" folder from your Google Drive and clear the site's data in your browser. To revoke access, use "Sign out" in the app or visit <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>. Contact: <a href="https://github.com/KhrystynaZh/gerdan/issues">github.com/KhrystynaZh/gerdan/issues</a>.</p>
+  </div>
+</main>
+</body>
+</html>

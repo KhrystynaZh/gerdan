@@ -371,3 +371,6 @@ dialog p { color: var(--ink-2); font-size: 14px; line-height: 1.5; margin: 0 0 2
   #screen-gallery .topbar .pill { font-size: 0; gap: 0; width: 36px; padding: 0; justify-content: center; }
   #screen-gallery .topbar { gap: 8px; }
 }
+
+.app-foot { margin-top: 32px; font-size: 13px; color: var(--muted); }
+.app-foot a { color: var(--muted); }
