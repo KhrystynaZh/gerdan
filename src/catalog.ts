@@ -44,7 +44,7 @@ function toEntry(r: CatalogRecord): CatalogEntry | null {
 }
 
 export function loadCatalog(): Promise<CatalogEntry[]> {
-  loading ??= fetch(`${import.meta.env.BASE_URL}data/catalog.json`)
+  loading ??= fetch(`${import.meta.env.BASE_URL}data/catalog.json`, { cache: 'no-cache' })
     .then((r) => (r.ok ? (r.json() as Promise<unknown>) : []))
     .then((data) => {
       const list = Array.isArray(data) ? (data as CatalogRecord[]) : [];
