@@ -49,10 +49,15 @@ export interface CatalogRecord {
   hexPrimary: string;
   hexCore?: string;
   finish: Finish;
+  /** Стеклярус: shape "bugle" і довжина в клітинках схеми. */
+  shape?: BeadShape;
+  lengthCells?: number;
+  /** Довідково: довжина палички в міліметрах. */
+  sizeMm?: number;
 }
 
 /** Запис каталогу у форматі застосунку. */
-export type CatalogEntry = Pick<BeadColor, 'brand' | 'code' | 'name' | 'finish' | 'hex' | 'hexCore' | 'group'> & { key: string };
+export type CatalogEntry = Pick<BeadColor, 'brand' | 'code' | 'name' | 'finish' | 'hex' | 'hexCore' | 'group' | 'shape' | 'length'> & { key: string };
 
 /** Напрям плетіння: горизонтально (по рядах) або вертикально (по стовпчиках). */
 export type Axis = 'rows' | 'cols';

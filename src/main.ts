@@ -4,7 +4,7 @@ import { FINISHES, FINISH_FILTERS, COLOR_GROUPS, LAYOUTS, BACKGROUNDS } from './
 import { loadState, saveState, newId, exportFile, importFile } from './store';
 import { Editor, type Anchor } from './editor';
 import { swatchCss, clearBeadCache, roundRectPath } from './beads';
-import { loadCatalog, catalog, catalogKey, findInCatalog } from './catalog';
+import { loadCatalog, catalog, colorKey, findInCatalog } from './catalog';
 import { DriveSync, driveConfigured, type DriveStatus } from './drive';
 import { docFromState, resetTracker, trackChanges, type SyncDoc } from './sync';
 import type { Axis, BeadColor, CanvasBg, CatalogEntry, ColorGroup, Finish, Layout, Scheme, Tool } from './types';
@@ -100,7 +100,7 @@ const isBugle = (c?: Pick<BeadColor, 'shape'>) => c?.shape === 'bugle';
 const stickLen = (c: Pick<BeadColor, 'length'>) => Math.max(2, Math.min(5, c.length ?? 2));
 
 /** Зразок кольору: кружечок для бісеринки, видовжений — для палички. */
-function swatch(c: BeadColor | undefined, size = ''): HTMLElement {
+function swatch(c: Pick<BeadColor, 'hex' | 'finish' | 'hexCore' | 'shape'> | undefined, size = ''): HTMLElement {
   return h('span', {
     class: `sw${size ? ' ' + size : ''}${isBugle(c) ? ' stick' : ''}`,
     style: c ? `background:${swatchCss(c)}` : 'background:#EEF1F0',
@@ -108,7 +108,7 @@ function swatch(c: BeadColor | undefined, size = ''): HTMLElement {
 }
 
 /** Підпис «покриття · паличка на N клітинок». */
-const kindText = (c: BeadColor) => FINISHES[c.finish] + (isBugle(c) ? ` · паличка на ${stickLen(c)} кл.` : '');
+const kindText = (c: Pick<BeadColor, 'finish' | 'shape' | 'length'>) => FINISHES[c.finish] + (isBugle(c) ? ` · паличка на ${stickLen(c)} кл.` : '');
 
 // ---------- тост і діалог ----------
 let toastTimer = 0;
@@ -885,16 +885,18 @@ function printScheme(): void {
 type FinishFilter = Finish | 'all';
 let finishFilter: FinishFilter = 'all';
 let groupFilter: ColorGroup | 'all' = 'all';
+let shapeFilter: 'all' | 'bead' | 'bugle' = 'all';
 let brandFilter = 'all';
 let paletteView: 'mine' | 'catalog' = 'mine';
 let editingId: number | null = null;
 const addForm = $<HTMLFormElement>('#add-color');
 const addField = (name: string) => addForm.elements.namedItem(name) as HTMLInputElement | HTMLSelectElement;
 
-function matchesFilters(c: { brand: string; code: string; name: string; finish: Finish; group?: ColorGroup }): boolean {
+function matchesFilters(c: { brand: string; code: string; name: string; finish: Finish; group?: ColorGroup; shape?: BeadColor['shape'] }): boolean {
   const q = $<HTMLInputElement>('#palette-search').value.trim().toLowerCase();
   return (
     (finishFilter === 'all' || c.finish === finishFilter) &&
+    (shapeFilter === 'all' || (c.shape ?? 'bead') === shapeFilter) &&
     (groupFilter === 'all' || c.group === groupFilter) &&
     (brandFilter === 'all' || c.brand === brandFilter) &&
     (!q || `${c.brand} ${c.code} ${c.name}`.toLowerCase().includes(q))
@@ -921,6 +923,7 @@ function renderPalette(): void {
     ),
   );
   fillSelect($<HTMLSelectElement>('#group-filter'), [['all', 'Усі кольори'], ...(Object.entries(COLOR_GROUPS) as [string, string][])], groupFilter);
+  fillSelect($<HTMLSelectElement>('#shape-filter'), [['all', 'Усі форми'], ['bead', 'Бісеринки'], ['bugle', 'Палички (стеклярус)']], shapeFilter);
   const brands = [...new Set([...catalog().map((c) => c.brand), ...state.palette.map((p) => p.brand)])].sort();
   fillSelect($<HTMLSelectElement>('#brand-filter'), [['all', 'Усі виробники'], ...brands.map((b): [string, string] => [b, b])], brandFilter);
 
@@ -979,7 +982,7 @@ function renderPalette(): void {
 }
 
 function renderCatalogGrid(): void {
-  const mine = new Set(state.palette.map((p) => catalogKey(p.brand, p.code)));
+  const mine = new Set(state.palette.map(colorKey));
   const items = catalog().filter(matchesFilters);
   $('#palette-grid').replaceChildren(
     ...items.map((c) => {
@@ -990,13 +993,13 @@ function renderCatalogGrid(): void {
         h(
           'div',
           { class: 'pal-top' },
-          h('span', { class: 'sw sw-xl', style: `background:${swatchCss(c)}` }),
+          swatch(c, 'sw-xl'),
           h(
             'div',
             { class: 'grow' },
             h('b', {}, `${c.brand} ${c.code}`),
             h('div', { class: 'muted' }, c.name),
-            h('div', { class: 'muted' }, `${FINISHES[c.finish]}${c.group ? ' · ' + COLOR_GROUPS[c.group].toLowerCase() : ''}`),
+            h('div', { class: 'muted' }, `${kindText(c)}${c.group ? ' · ' + COLOR_GROUPS[c.group].toLowerCase() : ''}`),
           ),
         ),
         has
@@ -1011,7 +1014,7 @@ function renderCatalogGrid(): void {
 
 function addFromCatalog(c: CatalogEntry): void {
   const id = Math.max(0, ...state.palette.map((p) => p.id)) + 1;
-  state.palette.push({ id, brand: c.brand, code: c.code, name: c.name, finish: c.finish, hex: c.hex, hexCore: c.hexCore, group: c.group, qty: 0, stock: true });
+  state.palette.push({ id, brand: c.brand, code: c.code, name: c.name, finish: c.finish, hex: c.hex, hexCore: c.hexCore, group: c.group, shape: c.shape, length: c.length, qty: 0, stock: true });
   persist(true);
   renderPalette();
   toast(`${c.brand} ${c.code} додано. Вкажіть кількість у «Моїх кольорах».`);
@@ -1021,6 +1024,7 @@ $('#pv-mine').addEventListener('click', () => { paletteView = 'mine'; renderPale
 $('#pv-catalog').addEventListener('click', () => { paletteView = 'catalog'; renderPalette(); });
 $('#palette-search').addEventListener('input', renderPalette);
 $<HTMLSelectElement>('#group-filter').addEventListener('change', (e) => { groupFilter = (e.target as HTMLSelectElement).value as ColorGroup | 'all'; renderPalette(); });
+$<HTMLSelectElement>('#shape-filter').addEventListener('change', (e) => { shapeFilter = (e.target as HTMLSelectElement).value as typeof shapeFilter; renderPalette(); });
 $<HTMLSelectElement>('#brand-filter').addEventListener('change', (e) => { brandFilter = (e.target as HTMLSelectElement).value; renderPalette(); });
 $('#palette-only-stock').addEventListener('click', () => {
   state.settings.paletteOnlyStock = !state.settings.paletteOnlyStock;
@@ -1075,9 +1079,15 @@ loadCatalog().then(() => {
   if (!$('#screen-palette').hidden) renderPalette();
 });
 
+/** Форма й довжина, вибрані у формі нового кольору. */
+function formShape(): Pick<BeadColor, 'shape' | 'length'> {
+  return addField('shape').value === 'bugle' ? { shape: 'bugle', length: Number(addField('length').value) } : {};
+}
+
 function lookupColor(brand: string, code: string): Omit<CatalogEntry, 'key'> | undefined {
-  const key = catalogKey(brand, code);
-  return state.palette.find((p) => catalogKey(p.brand, p.code) === key) ?? findInCatalog(brand, code);
+  const { shape, length } = formShape();
+  const key = colorKey({ brand, code, shape, length });
+  return state.palette.find((p) => colorKey(p) === key) ?? findInCatalog(brand, code, shape, length);
 }
 
 function tryAutofill(): void {
@@ -1098,6 +1108,8 @@ function tryAutofill(): void {
 }
 addField('code').addEventListener('input', tryAutofill);
 addField('brand').addEventListener('change', tryAutofill);
+addField('shape').addEventListener('change', tryAutofill);
+addField('length').addEventListener('change', tryAutofill);
 
 addForm.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -1113,7 +1125,7 @@ addForm.addEventListener('submit', (e) => {
     hexCore: finish === 'silver_lined' ? addField('hexCore').value : undefined,
     shape: addField('shape').value === 'bugle' ? ('bugle' as const) : undefined,
     length: addField('shape').value === 'bugle' ? Number(addField('length').value) : undefined,
-    group: findInCatalog(brand, code)?.group,
+    group: findInCatalog(brand, code, formShape().shape, formShape().length)?.group ?? findInCatalog(brand, code)?.group,
     qty: Math.max(0, parseInt(addField('qty').value, 10) || 0),
   };
   if (!data.brand || !data.code) return toast('Вкажіть виробника і код');
@@ -1123,7 +1135,7 @@ addForm.addEventListener('submit', (e) => {
     toast(`Колір ${data.code} оновлено`);
     stopEdit();
   } else {
-    if (state.palette.some((p) => catalogKey(p.brand, p.code) === catalogKey(data.brand, data.code))) return toast('Такий колір уже є в палітрі');
+    if (state.palette.some((p) => colorKey(p) === colorKey(data))) return toast('Такий колір уже є в палітрі');
     const id = Math.max(0, ...state.palette.map((p) => p.id)) + 1;
     state.palette.push({ id, ...data, stock: true });
     editor.color = id;

@@ -2,7 +2,7 @@
 // Схеми зливаються поштучно (новіша перемагає), кольори палітри — за «виробник|код».
 // Номери кольорів (id) на різних пристроях можуть відрізнятися, тому дані з Диска
 // спершу переводяться в номери цього пристрою.
-import { catalogKey } from './catalog';
+import { colorKey } from './catalog';
 import type { AppState, BeadColor, Scheme, SyncMeta } from './types';
 
 export const SYNC_FORMAT = 'gerdan-sync/1';
@@ -24,7 +24,7 @@ export interface MergeResult {
   remoteChanged: boolean;
 }
 
-const keyOf = (p: Pick<BeadColor, 'brand' | 'code'>) => catalogKey(p.brand, p.code);
+const keyOf = (p: Pick<BeadColor, 'brand' | 'code' | 'shape' | 'length'>) => colorKey(p);
 
 export function isSyncDoc(x: unknown): x is SyncDoc {
   const d = x as Partial<SyncDoc> | null;
