@@ -105,15 +105,16 @@ public/icons/                логотип та іконки
 ### Налаштування Google Cloud (один раз)
 
 1. У [Google Cloud Console](https://console.cloud.google.com/) створіть проєкт і увімкніть **Google Drive API** (APIs & Services → Library).
-2. **OAuth consent screen.** Тип External, назва Gerdan, ваша пошта. У Scopes додайте `.../auth/drive.file`. Поки застосунок у режимі Testing, додайте себе й інших користувачів у Test users.
+2. **OAuth consent screen.** Тип External, назва Gerdan, ваша пошта. У Scopes додайте `.../auth/drive.file`. Потім **Audience → Publish app**, щоб застосунок був у режимі In production. У режимі Testing увійти можуть лише люди зі списку Test users.
 3. **Credentials → Create credentials → OAuth client ID.** Тип Web application. У полі Authorized JavaScript origins вкажіть:
    - `http://localhost:5173` і `http://127.0.0.1:5173` — для розробки;
    - `https://khrystynazh.github.io` — для GitHub Pages.
 4. Скопіюйте Client ID (`….apps.googleusercontent.com`). Це не секрет, його можна зберігати відкрито.
-5. **Для розробки:** скопіюйте `.env.example` у `.env.local` і впишіть `VITE_GOOGLE_CLIENT_ID=…`, потім перезапустіть `npm run dev`.
-6. **Для GitHub Pages:** у репозиторії **Settings → Secrets and variables → Actions → Variables → New repository variable**, назва `GOOGLE_CLIENT_ID`. Наступна збірка підхопить її.
+5. Впишіть Client ID у файл `.env` у корені репозиторію (`VITE_GOOGLE_CLIENT_ID=…`). Він не секрет, тому файл є в git, і його бачать і `npm run dev`, і збірка для GitHub Pages. Для іншого Client ID на своєму комп'ютері створіть `.env.local` (його git ігнорує).
 
-Без Client ID кнопка Google Диск лише пояснює, що синхронізацію не налаштовано.
+У режимі **In production** увійти може будь-хто з Google-акаунтом. Перевірка від Google для цього не потрібна, бо застосунок просить лише дозвіл `drive.file`. Не завантажуйте логотип у Branding: це запускає перевірку бренду.
+
+Без Client ID кнопка «Увійти через Google» лише пояснює, що синхронізацію не налаштовано.
 
 ## Каталог кольорів
 
