@@ -1,11 +1,18 @@
 {
   "name": "gerdan",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Gerdan — редактор схем для плетіння з бісеру (веб-версія)",
   "type": "module",
   "scripts": {
-    "start": "node tools/serve.mjs"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
   },
-  "author": "Kida Lemberg"
+  "author": "Kida Lemberg",
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
 }

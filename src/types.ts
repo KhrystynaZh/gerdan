@@ -1,0 +1,85 @@
+// Спільні типи даних Gerdan.
+
+export type Finish = 'opaque' | 'pearl' | 'silver_lined' | 'matte' | 'metallic' | 'transparent';
+export type ColorGroup = 'white' | 'black' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple' | 'brown' | 'gold_silver';
+export type Layout = 'square' | 'brick';
+export type CanvasBg = 'light' | 'dark' | 'grey';
+export type Tool = 'pencil' | 'fill' | 'picker' | 'eraser' | 'hand';
+export type Mode = 'draw' | 'track';
+
+/** Колір бісеру в палітрі користувача. id = 0 зарезервовано для порожньої клітинки. */
+export interface BeadColor {
+  id: number;
+  brand: string;
+  code: string;
+  name: string;
+  finish: Finish;
+  /** Основний колір (зовнішній вигляд намистини). */
+  hex: string;
+  /** Колір серцевини для «вогника» (silver_lined). */
+  hexCore?: string;
+  group?: ColorGroup;
+  qty: number;
+  stock: boolean;
+}
+
+/** Запис файлу каталогу public/data/catalog.json (формат постачальника даних). */
+export interface CatalogRecord {
+  id: string;
+  brand: string;
+  code: string;
+  nameUk: string;
+  colorGroup: ColorGroup;
+  hexPrimary: string;
+  hexCore?: string;
+  finish: Finish;
+}
+
+/** Запис каталогу у форматі застосунку. */
+export type CatalogEntry = Pick<BeadColor, 'brand' | 'code' | 'name' | 'finish' | 'hex' | 'hexCore' | 'group'> & { key: string };
+
+/** Напрям плетіння: горизонтально (по рядах) або вертикально (по стовпчиках). */
+export type Axis = 'rows' | 'cols';
+
+export interface Progress {
+  axis?: Axis;
+  row: number;
+  /** Сплетені ряди. */
+  done: number[];
+  col?: number;
+  /** Сплетені стовпчики. */
+  doneCols?: number[];
+}
+
+export interface Scheme {
+  id: string;
+  name: string;
+  cols: number;
+  rows: number;
+  layout: Layout;
+  bg: CanvasBg;
+  /** Ідентифікатори кольорів по рядках, довжина cols × rows. */
+  cells: number[];
+  progress: Progress;
+  updatedAt: number;
+}
+
+export interface Settings {
+  onlyStock: boolean;
+  panelLeft: boolean;
+  paletteOnlyStock?: boolean;
+}
+
+export interface AppState {
+  palette: BeadColor[];
+  schemes: Scheme[];
+  settings: Settings;
+}
+
+/** Формат файлу .gerdan.json для перенесення між пристроями. */
+export interface GerdanFile {
+  format: 'gerdan/1';
+  exportedAt: string;
+  palette: BeadColor[];
+  schemes: Scheme[];
+}

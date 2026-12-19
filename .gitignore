@@ -4,3 +4,4 @@ node_modules/
 Thumbs.db
 # макет-прототип для Claude Design (не частина застосунку)
 prototype/
+dist/

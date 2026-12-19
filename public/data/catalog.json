@@ -1,0 +1,667 @@
+[
+  {
+    "id": "preciosa_46102",
+    "brand": "Preciosa",
+    "code": "46102",
+    "nameUk": "Білий перламутровий (крейдяний)",
+    "colorGroup": "white",
+    "hexPrimary": "#F7F6F2",
+    "finish": "pearl"
+  },
+  {
+    "id": "preciosa_03050",
+    "brand": "Preciosa",
+    "code": "03050",
+    "nameUk": "Білий алебастр (молочний)",
+    "colorGroup": "white",
+    "hexPrimary": "#EDEAE2",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_47102",
+    "brand": "Preciosa",
+    "code": "47102",
+    "nameUk": "Білий перламутровий теплий",
+    "colorGroup": "white",
+    "hexPrimary": "#FBF8F1",
+    "finish": "pearl"
+  },
+  {
+    "id": "preciosa_46205",
+    "brand": "Preciosa",
+    "code": "46205",
+    "nameUk": "Кремовий (слонова кістка)",
+    "colorGroup": "white",
+    "hexPrimary": "#EFE6D5",
+    "finish": "pearl"
+  },
+  {
+    "id": "preciosa_01110",
+    "brand": "Preciosa",
+    "code": "01110",
+    "nameUk": "Прозорий кришталевий (вогник)",
+    "colorGroup": "white",
+    "hexPrimary": "#E6E9EF",
+    "hexCore": "#FFFFFF",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_23980",
+    "brand": "Preciosa",
+    "code": "23980",
+    "nameUk": "Чорний глянцевий",
+    "colorGroup": "black",
+    "hexPrimary": "#1D1E22",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_23980_mat",
+    "brand": "Preciosa",
+    "code": "23980 mat",
+    "nameUk": "Чорний матовий",
+    "colorGroup": "black",
+    "hexPrimary": "#2B2D33",
+    "finish": "matte"
+  },
+  {
+    "id": "preciosa_43020",
+    "brand": "Preciosa",
+    "code": "43020",
+    "nameUk": "Світло-сірий непрозорий",
+    "colorGroup": "black",
+    "hexPrimary": "#B8BCC2",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_47112",
+    "brand": "Preciosa",
+    "code": "47112",
+    "nameUk": "Сірий графітовий (вогник)",
+    "colorGroup": "black",
+    "hexPrimary": "#5C616B",
+    "hexCore": "#C8CDD6",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_27010",
+    "brand": "Preciosa",
+    "code": "27010",
+    "nameUk": "Гематит (темний металік)",
+    "colorGroup": "black",
+    "hexPrimary": "#3E424B",
+    "finish": "metallic"
+  },
+  {
+    "id": "preciosa_93110",
+    "brand": "Preciosa",
+    "code": "93110",
+    "nameUk": "Червоний яскравий (кораловий)",
+    "colorGroup": "red",
+    "hexPrimary": "#E03531",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_93140",
+    "brand": "Preciosa",
+    "code": "93140",
+    "nameUk": "Червоний насичений (маковий)",
+    "colorGroup": "red",
+    "hexPrimary": "#C8232C",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_93170",
+    "brand": "Preciosa",
+    "code": "93170",
+    "nameUk": "Вишневий насичений",
+    "colorGroup": "red",
+    "hexPrimary": "#9E1924",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_93210",
+    "brand": "Preciosa",
+    "code": "93210",
+    "nameUk": "Темно-червоний (бордо)",
+    "colorGroup": "red",
+    "hexPrimary": "#7E1722",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_90050",
+    "brand": "Preciosa",
+    "code": "90050",
+    "nameUk": "Червоний прозорий (вогник)",
+    "colorGroup": "red",
+    "hexPrimary": "#D6242F",
+    "hexCore": "#F4B8BC",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_90070",
+    "brand": "Preciosa",
+    "code": "90070",
+    "nameUk": "Рубіновий прозорий (вогник)",
+    "colorGroup": "red",
+    "hexPrimary": "#A81C2E",
+    "hexCore": "#E8B4B8",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_90090",
+    "brand": "Preciosa",
+    "code": "90090",
+    "nameUk": "Гранат темний прозорий",
+    "colorGroup": "red",
+    "hexPrimary": "#69121E",
+    "finish": "transparent"
+  },
+  {
+    "id": "preciosa_97050",
+    "brand": "Preciosa",
+    "code": "97050",
+    "nameUk": "Ніжно-рожевий (вогник)",
+    "colorGroup": "red",
+    "hexPrimary": "#F29BB2",
+    "hexCore": "#FCE4EC",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_93300",
+    "brand": "Preciosa",
+    "code": "93300",
+    "nameUk": "Рожевий пудровий",
+    "colorGroup": "red",
+    "hexPrimary": "#E5A3B2",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_13600",
+    "brand": "Preciosa",
+    "code": "13600",
+    "nameUk": "Помаранчевий яскравий",
+    "colorGroup": "orange",
+    "hexPrimary": "#EA6227",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_93190",
+    "brand": "Preciosa",
+    "code": "93190",
+    "nameUk": "Теракотовий теплий",
+    "colorGroup": "orange",
+    "hexPrimary": "#C95A3B",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_17090",
+    "brand": "Preciosa",
+    "code": "17090",
+    "nameUk": "Бурштиновий (вогник)",
+    "colorGroup": "orange",
+    "hexPrimary": "#D96B27",
+    "hexCore": "#FAD3B4",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_83130",
+    "brand": "Preciosa",
+    "code": "83130",
+    "nameUk": "Персиковий світлий",
+    "colorGroup": "orange",
+    "hexPrimary": "#F5B895",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_83110",
+    "brand": "Preciosa",
+    "code": "83110",
+    "nameUk": "Жовтий сонячний",
+    "colorGroup": "yellow",
+    "hexPrimary": "#F2B718",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_83110_mat",
+    "brand": "Preciosa",
+    "code": "83110 mat",
+    "nameUk": "Жовтий матовий",
+    "colorGroup": "yellow",
+    "hexPrimary": "#F0BE35",
+    "finish": "matte"
+  },
+  {
+    "id": "preciosa_80010",
+    "brand": "Preciosa",
+    "code": "80010",
+    "nameUk": "Лимонний прозорий (вогник)",
+    "colorGroup": "yellow",
+    "hexPrimary": "#F5D938",
+    "hexCore": "#FFFBD6",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_83190",
+    "brand": "Preciosa",
+    "code": "83190",
+    "nameUk": "Гірчичний теплий",
+    "colorGroup": "yellow",
+    "hexPrimary": "#C99626",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_53210",
+    "brand": "Preciosa",
+    "code": "53210",
+    "nameUk": "Салатовий світлий",
+    "colorGroup": "green",
+    "hexPrimary": "#7DC242",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_53250",
+    "brand": "Preciosa",
+    "code": "53250",
+    "nameUk": "Зелений трав'яний",
+    "colorGroup": "green",
+    "hexPrimary": "#2E7D44",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_53430",
+    "brand": "Preciosa",
+    "code": "53430",
+    "nameUk": "Темно-зелений хвойний",
+    "colorGroup": "green",
+    "hexPrimary": "#1A4A33",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_57220",
+    "brand": "Preciosa",
+    "code": "57220",
+    "nameUk": "Смарагдовий (вогник)",
+    "colorGroup": "green",
+    "hexPrimary": "#156845",
+    "hexCore": "#A7E3C6",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_57430",
+    "brand": "Preciosa",
+    "code": "57430",
+    "nameUk": "Оливковий прозорий (вогник)",
+    "colorGroup": "green",
+    "hexPrimary": "#6A7D32",
+    "hexCore": "#D6E3A8",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_53310",
+    "brand": "Preciosa",
+    "code": "53310",
+    "nameUk": "М'ятний пастельний",
+    "colorGroup": "green",
+    "hexPrimary": "#8CD1B8",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_33050",
+    "brand": "Preciosa",
+    "code": "33050",
+    "nameUk": "Блакитний небесний",
+    "colorGroup": "blue",
+    "hexPrimary": "#5C9AD2",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_33070",
+    "brand": "Preciosa",
+    "code": "33070",
+    "nameUk": "Бірюзовий яскравий",
+    "colorGroup": "blue",
+    "hexPrimary": "#1E9AB0",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_33210",
+    "brand": "Preciosa",
+    "code": "33210",
+    "nameUk": "Синій волошковий",
+    "colorGroup": "blue",
+    "hexPrimary": "#234B8E",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_33310",
+    "brand": "Preciosa",
+    "code": "33310",
+    "nameUk": "Темно-синій (індиго)",
+    "colorGroup": "blue",
+    "hexPrimary": "#16264C",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_37100",
+    "brand": "Preciosa",
+    "code": "37100",
+    "nameUk": "Волошковий (вогник)",
+    "colorGroup": "blue",
+    "hexPrimary": "#2B5B9E",
+    "hexCore": "#C8DDF7",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_37050",
+    "brand": "Preciosa",
+    "code": "37050",
+    "nameUk": "Блакитний крижаний (вогник)",
+    "colorGroup": "blue",
+    "hexPrimary": "#6EB5E5",
+    "hexCore": "#E3F4FF",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_63030",
+    "brand": "Preciosa",
+    "code": "63030",
+    "nameUk": "Морська хвиля (тіл)",
+    "colorGroup": "blue",
+    "hexPrimary": "#1E6B7B",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_23020",
+    "brand": "Preciosa",
+    "code": "23020",
+    "nameUk": "Бузковий світлий (лаванда)",
+    "colorGroup": "purple",
+    "hexPrimary": "#A892D6",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_23050",
+    "brand": "Preciosa",
+    "code": "23050",
+    "nameUk": "Фіолетовий насичений",
+    "colorGroup": "purple",
+    "hexPrimary": "#5A2D82",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_27060",
+    "brand": "Preciosa",
+    "code": "27060",
+    "nameUk": "Аметистовий (вогник)",
+    "colorGroup": "purple",
+    "hexPrimary": "#723B9E",
+    "hexCore": "#E4CCF7",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_93250",
+    "brand": "Preciosa",
+    "code": "93250",
+    "nameUk": "Сливовий глибокий",
+    "colorGroup": "purple",
+    "hexPrimary": "#4B1D3F",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_13780",
+    "brand": "Preciosa",
+    "code": "13780",
+    "nameUk": "Шоколадний темний",
+    "colorGroup": "brown",
+    "hexPrimary": "#3D2317",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_13710",
+    "brand": "Preciosa",
+    "code": "13710",
+    "nameUk": "Коричневий каштановий",
+    "colorGroup": "brown",
+    "hexPrimary": "#6E3F28",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_13650",
+    "brand": "Preciosa",
+    "code": "13650",
+    "nameUk": "Бежевий теплий (кава з молоком)",
+    "colorGroup": "brown",
+    "hexPrimary": "#B89374",
+    "finish": "opaque"
+  },
+  {
+    "id": "preciosa_17110",
+    "brand": "Preciosa",
+    "code": "17110",
+    "nameUk": "Коньячний прозорий (вогник)",
+    "colorGroup": "brown",
+    "hexPrimary": "#8A4B27",
+    "hexCore": "#E8C3A8",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_17070",
+    "brand": "Preciosa",
+    "code": "17070",
+    "nameUk": "Золотий медовий (вогник)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#D49B2A",
+    "hexCore": "#FFF3C4",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_17050",
+    "brand": "Preciosa",
+    "code": "17050",
+    "nameUk": "Шампань світлий (вогник)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#DFC58B",
+    "hexCore": "#FFF9E6",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "preciosa_18583",
+    "brand": "Preciosa",
+    "code": "18583",
+    "nameUk": "Золото гальванізоване",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#D6A844",
+    "finish": "metallic"
+  },
+  {
+    "id": "preciosa_28511",
+    "brand": "Preciosa",
+    "code": "28511",
+    "nameUk": "Срібло гальванізоване",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#CFD4DC",
+    "finish": "metallic"
+  },
+  {
+    "id": "preciosa_18508",
+    "brand": "Preciosa",
+    "code": "18508",
+    "nameUk": "Бронза антична",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#7D623C",
+    "finish": "metallic"
+  },
+  {
+    "id": "miyuki_db0010",
+    "brand": "Miyuki",
+    "code": "DB-0010",
+    "nameUk": "Чорний непрозорий (Black Opaque)",
+    "colorGroup": "black",
+    "hexPrimary": "#191A1D",
+    "finish": "opaque"
+  },
+  {
+    "id": "miyuki_db0310",
+    "brand": "Miyuki",
+    "code": "DB-0310",
+    "nameUk": "Чорний матовий (Matte Black)",
+    "colorGroup": "black",
+    "hexPrimary": "#282A30",
+    "finish": "matte"
+  },
+  {
+    "id": "miyuki_db0200",
+    "brand": "Miyuki",
+    "code": "DB-0200",
+    "nameUk": "Білий непрозорий (White Opaque)",
+    "colorGroup": "white",
+    "hexPrimary": "#F9F9FB",
+    "finish": "opaque"
+  },
+  {
+    "id": "miyuki_db0351",
+    "brand": "Miyuki",
+    "code": "DB-0351",
+    "nameUk": "Білий матовий (Matte White)",
+    "colorGroup": "white",
+    "hexPrimary": "#F2F2F5",
+    "finish": "matte"
+  },
+  {
+    "id": "miyuki_db0031",
+    "brand": "Miyuki",
+    "code": "DB-0031",
+    "nameUk": "Золотий 24Kt (24Kt Gold Plated)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#D9A84E",
+    "finish": "metallic"
+  },
+  {
+    "id": "miyuki_db0035",
+    "brand": "Miyuki",
+    "code": "DB-0035",
+    "nameUk": "Срібло гальванізоване (Galvanized Silver)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#D4D8DF",
+    "finish": "metallic"
+  },
+  {
+    "id": "miyuki_db0022",
+    "brand": "Miyuki",
+    "code": "DB-0022",
+    "nameUk": "Бронза металік (Metallic Bronze)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#705638",
+    "finish": "metallic"
+  },
+  {
+    "id": "miyuki_db0723",
+    "brand": "Miyuki",
+    "code": "DB-0723",
+    "nameUk": "Червоний насичений (Opaque Red)",
+    "colorGroup": "red",
+    "hexPrimary": "#C2272D",
+    "finish": "opaque"
+  },
+  {
+    "id": "miyuki_db0721",
+    "brand": "Miyuki",
+    "code": "DB-0721",
+    "nameUk": "Жовтий канарковий (Opaque Canary)",
+    "colorGroup": "yellow",
+    "hexPrimary": "#F2C024",
+    "finish": "opaque"
+  },
+  {
+    "id": "miyuki_db0725",
+    "brand": "Miyuki",
+    "code": "DB-0725",
+    "nameUk": "Синій кобальт (Opaque Cobalt)",
+    "colorGroup": "blue",
+    "hexPrimary": "#22468A",
+    "finish": "opaque"
+  },
+  {
+    "id": "miyuki_db0726",
+    "brand": "Miyuki",
+    "code": "DB-0726",
+    "nameUk": "Зелений смарагдовий (Opaque Green)",
+    "colorGroup": "green",
+    "hexPrimary": "#1F6E43",
+    "finish": "opaque"
+  },
+  {
+    "id": "toho_21",
+    "brand": "TOHO",
+    "code": "21",
+    "nameUk": "Срібло прозоре (Silver-Lined Crystal)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#D8DCE3",
+    "hexCore": "#FFFFFF",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "toho_22",
+    "brand": "TOHO",
+    "code": "22",
+    "nameUk": "Золото прозоре (Silver-Lined Gold)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#D8A63C",
+    "hexCore": "#FFF4CC",
+    "finish": "silver_lined"
+  },
+  {
+    "id": "toho_41",
+    "brand": "TOHO",
+    "code": "41",
+    "nameUk": "Білий непрозорий (Opaque White)",
+    "colorGroup": "white",
+    "hexPrimary": "#F7F7F9",
+    "finish": "opaque"
+  },
+  {
+    "id": "toho_49",
+    "brand": "TOHO",
+    "code": "49",
+    "nameUk": "Чорний непрозорий (Opaque Jet)",
+    "colorGroup": "black",
+    "hexPrimary": "#1B1C20",
+    "finish": "opaque"
+  },
+  {
+    "id": "toho_49F",
+    "brand": "TOHO",
+    "code": "49F",
+    "nameUk": "Чорний матовий (Frosted Jet)",
+    "colorGroup": "black",
+    "hexPrimary": "#2A2C32",
+    "finish": "matte"
+  },
+  {
+    "id": "toho_45",
+    "brand": "TOHO",
+    "code": "45",
+    "nameUk": "Червоний (Opaque Pepper Red)",
+    "colorGroup": "red",
+    "hexPrimary": "#C62828",
+    "finish": "opaque"
+  },
+  {
+    "id": "toho_557",
+    "brand": "TOHO",
+    "code": "557",
+    "nameUk": "Золото перманентне (PF Starlight)",
+    "colorGroup": "gold_silver",
+    "hexPrimary": "#CFA046",
+    "finish": "metallic"
+  },
+  {
+    "id": "toho_711",
+    "brand": "TOHO",
+    "code": "711",
+    "nameUk": "Нікель темний (Metallic Hematite)",
+    "colorGroup": "black",
+    "hexPrimary": "#454952",
+    "finish": "metallic"
+  }
+]
